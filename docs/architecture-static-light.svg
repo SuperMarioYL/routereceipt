@@ -1,0 +1,132 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 556" width="1200" height="556" role="img" aria-labelledby="title desc">
+  <title id="title">RouteReceipt architecture — claim to manifest to two profiles to receipt</title>
+  <desc id="desc">Static frame of the architecture blueprint. Blueprint of the v0.1 data path. claim.yaml feeds plan, which reads the GGUF header and resolves two manifests recording architecture, 6 of 384 experts, shard fingerprints, engine and perplexity builds and sampling. The full profile runs llama-server with 6 of 6 active expert slots (6 of 384 per layer); the skipped profile runs 4 of 6 (4 of 384) over the same 24-item suite graded by exact match. Two llama-perplexity passes at context 256 produce KLD at one standard error after a vocabulary and tokenizer hash check. audit pairs the cells, bootstraps a 95 percent interval, and writes receipt.json, receipt.md, cells.jsonl and kld.log. verify recomputes all of it and reports INTEGRITY OK or DRIFT.</desc>
+  <style type="text/css">
+    text { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+</style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfaff" />
+      <stop offset="0.55" stop-color="#f1f0fb" />
+      <stop offset="1" stop-color="#eaf3f7" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5b3fe0" />
+      <stop offset="1" stop-color="#0e7f8f" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b3fe0" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#5b3fe0" stop-opacity="0" />
+    </radialGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b3fe0" />
+    </marker>
+  </defs>
+  <rect width="1200" height="556" fill="url(#bg)" />
+  <ellipse cx="600" cy="300" rx="620" ry="300" fill="url(#glow)" opacity="0.5" />
+  <g stroke="#e2def0" stroke-width="1" opacity="0.7">
+    <path d="M 0 0 V 556" />
+    <path d="M 50 0 V 556" />
+    <path d="M 100 0 V 556" />
+    <path d="M 150 0 V 556" />
+    <path d="M 200 0 V 556" />
+    <path d="M 250 0 V 556" />
+    <path d="M 300 0 V 556" />
+    <path d="M 350 0 V 556" />
+    <path d="M 400 0 V 556" />
+    <path d="M 450 0 V 556" />
+    <path d="M 500 0 V 556" />
+    <path d="M 550 0 V 556" />
+    <path d="M 600 0 V 556" />
+    <path d="M 650 0 V 556" />
+    <path d="M 700 0 V 556" />
+    <path d="M 750 0 V 556" />
+    <path d="M 800 0 V 556" />
+    <path d="M 850 0 V 556" />
+    <path d="M 900 0 V 556" />
+    <path d="M 950 0 V 556" />
+    <path d="M 1000 0 V 556" />
+    <path d="M 1050 0 V 556" />
+    <path d="M 1100 0 V 556" />
+    <path d="M 1150 0 V 556" />
+    <path d="M 1200 0 V 556" />
+    <path d="M 0 0 H 1200" />
+    <path d="M 0 50 H 1200" />
+    <path d="M 0 100 H 1200" />
+    <path d="M 0 150 H 1200" />
+    <path d="M 0 200 H 1200" />
+    <path d="M 0 250 H 1200" />
+    <path d="M 0 300 H 1200" />
+    <path d="M 0 350 H 1200" />
+    <path d="M 0 400 H 1200" />
+    <path d="M 0 450 H 1200" />
+    <path d="M 0 500 H 1200" />
+    <path d="M 0 550 H 1200" />
+  </g>
+  <text x="48" y="36" fill="#0e7f8f" font-size="12" font-weight="700" letter-spacing="2.2">ARCHITECTURE</text>
+  <text x="186" y="36" fill="#1a1430" font-size="16" font-weight="600">one claim, two manifests, one recomputable receipt</text>
+  <text x="1152" y="36" fill="#8a8299" font-size="11" text-anchor="end" class="mono">v0.1 · llama.cpp · GGUF</text>
+  <rect x="48" y="58" width="260" height="96" rx="14" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <text x="68" y="82" fill="#4b35c8" font-size="14" font-weight="700" class="mono">claim.yaml</text>
+  <text x="68" y="102" fill="#3e3757" font-size="11.5">source URL + claimed tok/s</text>
+  <text x="68" y="120" fill="#3e3757" font-size="11.5">suite · kld_text</text>
+  <text x="68" y="138" fill="#8a8299" font-size="11">hand-written, never scraped</text>
+  <path d="M 308 106 H 340" fill="none" stroke="#5b3fe0" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 8" />
+  <rect x="348" y="58" width="400" height="96" rx="14" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <text x="368" y="82" fill="#4b35c8" font-size="14" font-weight="700" class="mono">plan → two manifests</text>
+  <text x="368" y="102" fill="#3e3757" font-size="11.5">arch qwen3next (read, not assumed)</text>
+  <text x="368" y="120" fill="#3e3757" font-size="11.5">experts 6/384 · shards 3/3</text>
+  <text x="368" y="138" fill="#3e3757" font-size="11.5">fingerprint: size + head/tail SHA-256</text>
+  <text x="600" y="102" fill="#3e3757" font-size="11.5">engine + ppl builds</text>
+  <text x="600" y="120" fill="#3e3757" font-size="11.5">sampling t=0 · seed=0</text>
+  <text x="600" y="138" fill="#8a8299" font-size="11">argv recorded verbatim</text>
+  <rect x="768" y="58" width="384" height="96" rx="14" fill="#fff4e5" stroke="#b86a00" />
+  <text x="788" y="82" fill="#8a4b00" font-size="12.5" font-weight="700">guard · plan refuses the pair</text>
+  <text x="788" y="102" fill="#3e3757" font-size="11">missing shard or binary → exit 2</text>
+  <text x="788" y="120" fill="#3e3757" font-size="11">override key ≠ general.architecture → exit 2</text>
+  <text x="788" y="138" fill="#3e3757" font-size="11">not strictly lower · array value → exit 2</text>
+  <rect x="48" y="184" width="520" height="112" rx="14" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.2" />
+  <text x="68" y="208" fill="#5b3fe0" font-size="12.5" font-weight="700" letter-spacing="0.8">FULL ROUTING · 6/6 ACTIVE EXPERT SLOTS</text>
+  <text x="68" y="226" fill="#8a8299" font-size="10.5">6 of 384 total per layer</text>
+  <text x="68" y="250" fill="#3e3757" font-size="11.5" class="mono">llama-server · --no-webui · -np 1 · free port</text>
+  <text x="68" y="268" fill="#3e3757" font-size="11.5">24-item suite · temperature 0 · exact match</text>
+  <text x="68" y="286" fill="#8a8299" font-size="10.5">one engine child at a time</text>
+  <rect x="632" y="184" width="520" height="112" rx="14" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.2" />
+  <text x="652" y="208" fill="#0e7f8f" font-size="12.5" font-weight="700" letter-spacing="0.8">SKIPPED ROUTING · 4/6 ACTIVE EXPERT SLOTS</text>
+  <text x="652" y="226" fill="#8a8299" font-size="10.5">4 of 384 total per layer</text>
+  <text x="652" y="250" fill="#3e3757" font-size="11.5" class="mono">override &lt;arch&gt;.expert_used_count = 4</text>
+  <text x="652" y="268" fill="#3e3757" font-size="11.5">or a REAP-pruned GGUF with no override</text>
+  <text x="652" y="286" fill="#3e3757" font-size="11.5">same suite · same sampling · same builds</text>
+  <path d="M 548 154 C 548 170 308 168 308 184" fill="none" stroke="#5b3fe0" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 8" />
+  <path d="M 548 154 C 548 176 892 166 892 184" fill="none" stroke="#5b3fe0" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 8" />
+  <rect x="48" y="324" width="700" height="92" rx="14" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <text x="68" y="348" fill="#4b35c8" font-size="13.5" font-weight="700" class="mono">KLD · llama-perplexity × 2</text>
+  <text x="68" y="370" fill="#3e3757" font-size="11.5" class="mono">pass 1 --save-all-logits  →  pass 2 --kl-divergence · -c 256</text>
+  <text x="68" y="390" fill="#3e3757" font-size="11.5">vocabulary size + tokenizer hash checked first; mismatch → kld: null</text>
+  <path d="M 748 370 H 776" fill="none" stroke="#5b3fe0" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 8" />
+  <rect x="788" y="324" width="364" height="92" rx="14" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <text x="808" y="348" fill="#4b35c8" font-size="13.5" font-weight="700" class="mono">audit · paired cells</text>
+  <text x="808" y="370" fill="#3e3757" font-size="11.5">per-item delta, not per-token</text>
+  <text x="808" y="390" fill="#3e3757" font-size="11.5">95% bootstrap CI · resolution 4.2 pp/item at 24 items</text>
+  <path d="M 398 416 V 444" fill="none" stroke="#5b3fe0" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 8" />
+  <path d="M 970 416 V 444" fill="none" stroke="#5b3fe0" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 8" />
+  <rect x="48" y="444" width="1104" height="84" rx="14" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <text x="68" y="470" fill="#4b35c8" font-size="13" font-weight="700" class="mono">receipt.json</text>
+  <text x="68" y="490" fill="#3e3757" font-size="11">artifact of record</text>
+  <text x="68" y="508" fill="#8a8299" font-size="10.5">cells.jsonl · kld.log · kld-base.logits</text>
+  <path d="M 330 462 V 510" stroke="#d8d2ea" />
+  <text x="350" y="470" fill="#0e7f8f" font-size="13" font-weight="700" class="mono">receipt.md</text>
+  <text x="350" y="490" fill="#3e3757" font-size="11">rendered only from</text>
+  <text x="350" y="508" fill="#3e3757" font-size="11">receipt.json</text>
+  <path d="M 560 462 V 510" stroke="#d8d2ea" />
+  <text x="580" y="470" fill="#0e7f8f" font-size="13" font-weight="700" class="mono">verify</text>
+  <text x="580" y="490" fill="#3e3757" font-size="11">recompute cells · stats · verdict · Markdown</text>
+  <rect x="900" y="478" width="104" height="26" rx="13.0" fill="#e6f6ee" stroke="#16734b" stroke-width="1.2" />
+  <text x="952.0" y="495.0" fill="#105c3a" font-size="10.5" font-weight="600" text-anchor="middle" class="mono">INTEGRITY OK</text>
+  <rect x="1014" y="478" width="76" height="26" rx="13.0" fill="#fff4e5" stroke="#b86a00" stroke-width="1.2" />
+  <text x="1052.0" y="495.0" fill="#8a4b00" font-size="10.5" font-weight="600" text-anchor="middle" class="mono">DRIFT</text>
+  <text x="900" y="518" fill="#8a8299" font-size="10.5" class="mono">or --replay compares output hashes</text>
+  <text x="48" y="548" fill="#8a8299" font-size="11">same suite · same machine · same builds · one engine child at a time</text>
+</svg>

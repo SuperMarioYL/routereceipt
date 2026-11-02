@@ -1,0 +1,132 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="title desc">
+  <title id="title">RouteReceipt v0.1 capabilities and deliberate limits</title>
+  <desc id="desc">Static frame of the capability map. Connected capability map. RouteReceipt v0.1 is one local Python process built on llama.cpp. It ships a GGUF adapter, exactly two declared routing profiles, exact-match grading, a paired 95 percent bootstrap interval, two-pass KLD at one standard error, a 24-item suite template, integrity and replay verification, and single-user MIT use. Explicitly absent: vLLM, SGLang, MLX and TensorRT adapters; expert sweeps or pruning; an LLM judge or fuzzy grading; benchmark downloads or multiple-comparison correction; quantization, GPU or VRAM advice; a web UI, registry, accounts or cloud runs; Windows support or signed receipts; long-context and agentic traces.</desc>
+  <style type="text/css">
+    text { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+</style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfaff" />
+      <stop offset="0.55" stop-color="#f1f0fb" />
+      <stop offset="1" stop-color="#eaf3f7" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5b3fe0" />
+      <stop offset="1" stop-color="#0e7f8f" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b3fe0" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#5b3fe0" stop-opacity="0" />
+    </radialGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b3fe0" />
+    </marker>
+  </defs>
+  <rect width="1200" height="470" fill="url(#bg)" />
+  <ellipse cx="380" cy="250" rx="350" ry="210" fill="none" stroke="#e2def0" stroke-width="1.2" stroke-dasharray="3 9" />
+  <ellipse cx="830" cy="250" rx="330" ry="220" fill="none" stroke="#e2def0" stroke-width="1.2" stroke-dasharray="3 9" />
+  <g stroke="#e2def0" stroke-width="1" opacity="0.7">
+    <path d="M 0 0 V 470" />
+    <path d="M 60 0 V 470" />
+    <path d="M 120 0 V 470" />
+    <path d="M 180 0 V 470" />
+    <path d="M 240 0 V 470" />
+    <path d="M 300 0 V 470" />
+    <path d="M 360 0 V 470" />
+    <path d="M 420 0 V 470" />
+    <path d="M 480 0 V 470" />
+    <path d="M 540 0 V 470" />
+    <path d="M 600 0 V 470" />
+    <path d="M 660 0 V 470" />
+    <path d="M 720 0 V 470" />
+    <path d="M 780 0 V 470" />
+    <path d="M 840 0 V 470" />
+    <path d="M 900 0 V 470" />
+    <path d="M 960 0 V 470" />
+    <path d="M 1020 0 V 470" />
+    <path d="M 1080 0 V 470" />
+    <path d="M 1140 0 V 470" />
+    <path d="M 1200 0 V 470" />
+    <path d="M 0 0 H 1200" />
+    <path d="M 0 60 H 1200" />
+    <path d="M 0 120 H 1200" />
+    <path d="M 0 180 H 1200" />
+    <path d="M 0 240 H 1200" />
+    <path d="M 0 300 H 1200" />
+    <path d="M 0 360 H 1200" />
+    <path d="M 0 420 H 1200" />
+  </g>
+  <text x="48" y="36" fill="#0e7f8f" font-size="12" font-weight="700" letter-spacing="2.2">CAPABILITIES &amp; INTEGRATION</text>
+  <text x="306" y="36" fill="#1a1430" font-size="16" font-weight="600">what v0.1 covers, and what it deliberately does not</text>
+  <rect x="500" y="170" width="200" height="140" rx="22" fill="#ede9ff" stroke="#5b3fe0" stroke-width="1.6" />
+  <text x="600" y="202" fill="#4b35c8" font-size="17" font-weight="700" text-anchor="middle">RouteReceipt</text>
+  <text x="600" y="224" fill="#1a1430" font-size="13" font-weight="600" text-anchor="middle" class="mono">v0.1</text>
+  <text x="600" y="250" fill="#3e3757" font-size="11.5" text-anchor="middle">one Python process</text>
+  <text x="600" y="270" fill="#0e7f8f" font-size="12" font-weight="700" text-anchor="middle" class="mono">llama.cpp only</text>
+  <text x="600" y="290" fill="#5f5878" font-size="11" text-anchor="middle">local · MIT</text>
+  <text x="48" y="74" fill="#0e7f8f" font-size="11.5" font-weight="700" letter-spacing="1.6">SHIPS IN v0.1</text>
+  <path d="M 288 105 C 340 105 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="88" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="105" r="4" fill="#5b3fe0" />
+  <text x="80" y="109" fill="#3e3757" font-size="11.5" class="mono">llama.cpp GGUF adapter</text>
+  <path d="M 288 145 C 340 145 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="128" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="145" r="4" fill="#5b3fe0" />
+  <text x="80" y="149" fill="#3e3757" font-size="11.5" class="mono">two declared profiles</text>
+  <path d="M 288 185 C 340 185 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="168" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="185" r="4" fill="#5b3fe0" />
+  <text x="80" y="189" fill="#3e3757" font-size="11.5" class="mono">exact-match grading</text>
+  <path d="M 288 225 C 340 225 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="208" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="225" r="4" fill="#5b3fe0" />
+  <text x="80" y="229" fill="#3e3757" font-size="11.5" class="mono">paired 95% bootstrap CI</text>
+  <path d="M 288 265 C 340 265 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="248" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="265" r="4" fill="#5b3fe0" />
+  <text x="80" y="269" fill="#3e3757" font-size="11.5" class="mono">KLD · two-pass · 1 SE</text>
+  <path d="M 288 305 C 340 305 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="288" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="305" r="4" fill="#5b3fe0" />
+  <text x="80" y="309" fill="#3e3757" font-size="11.5" class="mono">24-item suite template</text>
+  <path d="M 288 345 C 340 345 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="328" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="345" r="4" fill="#5b3fe0" />
+  <text x="80" y="349" fill="#3e3757" font-size="11.5" class="mono">integrity + --replay verify</text>
+  <path d="M 288 385 C 340 385 430 235 500 235" fill="none" stroke="#d8d2ea" stroke-width="1.2" />
+  <rect x="48" y="368" width="240" height="34" rx="17" fill="#ffffff" stroke="#d8d2ea" stroke-width="1.2" />
+  <circle cx="66" cy="385" r="4" fill="#5b3fe0" />
+  <text x="80" y="389" fill="#3e3757" font-size="11.5" class="mono">local · single-user · MIT</text>
+  <text x="900" y="74" fill="#5f5878" font-size="11.5" font-weight="700" letter-spacing="1.6">EXPLICITLY NOT IN v0.1</text>
+  <rect x="888" y="88" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="109" fill="#5f5878" font-size="11">no vLLM / SGLang / MLX / TensorRT</text>
+  <path d="M 700 240 C 770 240 820 104 888 104" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="128" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="149" fill="#5f5878" font-size="11">no expert sweep or pruning</text>
+  <path d="M 700 240 C 770 240 820 144 888 144" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="168" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="189" fill="#5f5878" font-size="11">no LLM judge or fuzzy grading</text>
+  <path d="M 700 240 C 770 240 820 184 888 184" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="208" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="229" fill="#5f5878" font-size="11">no benchmark download</text>
+  <path d="M 700 240 C 770 240 820 224 888 224" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="248" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="269" fill="#5f5878" font-size="11">no multiple-comparison correction</text>
+  <path d="M 700 240 C 770 240 820 264 888 264" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="288" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="309" fill="#5f5878" font-size="11">no quant, GPU or VRAM advice</text>
+  <path d="M 700 240 C 770 240 820 304 888 304" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="328" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="349" fill="#5f5878" font-size="11">no web UI, registry or accounts</text>
+  <path d="M 700 240 C 770 240 820 344 888 344" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="368" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="389" fill="#5f5878" font-size="11">no Windows or signed receipts</text>
+  <path d="M 700 240 C 770 240 820 384 888 384" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <rect x="888" y="408" width="264" height="32" rx="16" fill="#f7f5ff" stroke="#d8d2ea" stroke-width="1.0" stroke-dasharray="5 4" />
+  <text x="904" y="429" fill="#5f5878" font-size="11">no long context or agent traces</text>
+  <path d="M 700 240 C 770 240 820 424 888 424" fill="none" stroke="#d8d2ea" stroke-width="1.1" stroke-dasharray="4 5" />
+  <text x="48" y="452" fill="#8a8299" font-size="11">The receipt format is engine-agnostic; the only adapter implemented is llama.cpp.</text>
+  <text x="1152" y="452" fill="#8a8299" font-size="11" text-anchor="end">claims are hand-written YAML · no scraping</text>
+</svg>
