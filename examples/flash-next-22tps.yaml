@@ -1,0 +1,33 @@
+# A published tok/s claim, transcribed by hand. Keep the numbers as posted:
+# the receipt's job is to show what routing condition produced them.
+#
+# The model shards and the engine below are metadata-only stubs that ship with
+# the repo, so `plan` works on a machine without the checkpoint or llama.cpp.
+# Replace `model`, `engine_bin`, `perplexity_bin` and the override value with
+# your own before running an audit.
+
+id: flash-next-22tps
+source_url: https://www.reddit.com/r/LocalLLaMA/comments/1xk8s6z/
+claimed_tps: 22.0
+claimed_settings:
+  model: Qwen3.8-Flash-Next
+  quant: Q4_K_M
+  engine: llama.cpp
+  hardware: RTX 4090 24 GB
+  note: "gate pruning: cold experts dropped when router weights were low"
+
+full:
+  model: examples/fixtures/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf
+  shards:
+    - examples/fixtures/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf
+    - examples/fixtures/qwen3.8-flash-next-Q4_K_M-00002-of-00003.gguf
+    - examples/fixtures/qwen3.8-flash-next-Q4_K_M-00003-of-00003.gguf
+  engine_bin: tests/fake_llamacpp.py
+  perplexity_bin: tests/fake_llamacpp.py
+  engine_args: ["-ngl", "99", "-c", "4096"]
+
+# Same checkpoint, four of the six routed experts per token. `plan` reads the
+# original 6 from the GGUF and refuses anything that is not strictly lower.
+skipped:
+  overrides:
+    qwen3next.expert_used_count: 4
