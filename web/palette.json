@@ -1,0 +1,38 @@
+{
+  "mode": "auto",
+  "id": "e6aa56-d8e76a-f6bcac-04634fb73aac",
+  "identity": "https://github.com/supermarioyl/routereceipt",
+  "primary": "#e6aa56",
+  "secondary": "#d8e76a",
+  "highlight": "#f6bcac",
+  "dark": {
+    "bg": "#0a0a0d",
+    "panel": "#131417",
+    "code": "#141213",
+    "ink": "#fdf2ee",
+    "muted": "#b2ada8",
+    "line": "#3a2d1d",
+    "primary": "#e6aa56",
+    "secondary": "#d8e76a",
+    "highlight": "#f6bcac",
+    "accent": "#e6aa56",
+    "buttonStart": "#976f38",
+    "buttonEnd": "#737b39",
+    "buttonText": "#ffffff"
+  },
+  "light": {
+    "bg": "#fefcf9",
+    "panel": "#fefbf7",
+    "code": "#fdf9f3",
+    "ink": "#27211c",
+    "muted": "#726f6b",
+    "line": "#f7e5cb",
+    "primary": "#936c37",
+    "secondary": "#717837",
+    "highlight": "#8d6b62",
+    "accent": "#936c37",
+    "buttonStart": "#976f38",
+    "buttonEnd": "#737b39",
+    "buttonText": "#ffffff"
+  }
+}

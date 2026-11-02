@@ -1,0 +1,381 @@
+{
+  "schema": 3,
+  "name": "RouteReceipt",
+  "github": "https://github.com/SuperMarioYL/routereceipt",
+  "host": "routereceipt.lei6393.com",
+  "palette": "auto",
+  "lang": {
+    "primary": "en",
+    "toggle": true
+  },
+  "meta": {
+    "visual_profile": "neon-particle",
+    "demo_source": "docs/demo-results.json",
+    "content_version": "v0.1.0",
+    "source_version": "v0.1.0",
+    "generated_at": "2026-11-03"
+  },
+  "hero": {
+    "eyebrow": {
+      "en": "Paired routing receipts for llama.cpp",
+      "zh": "llama.cpp 的成对路由凭证"
+    },
+    "headline": {
+      "en": "Run the same suite twice.\nPut a receipt under the claim.",
+      "zh": "同一套题跑两遍，\n给 tok/s 一个凭证。"
+    },
+    "sub": {
+      "en": "RouteReceipt takes a hand-written tok/s claim, runs your short-answer suite under full and skipped MoE routing on your machine, and writes receipt.md: both manifests, median tok/s per profile, KLD against the full-routing logits, a paired fidelity delta with a 95% bootstrap interval, and one verdict — HELD, LOST or UNDECIDED.",
+      "zh": "RouteReceipt 读一份手写的 tok/s claim，在本机用完整路由和跳过专家路由各跑一遍同一套短答题，写出 receipt.md：两份 manifest、每个 profile 的中位 tok/s、相对完整路由 logits 的 KLD、带 95% bootstrap 区间的成对保真度差，以及一个结论——HELD、LOST 或 UNDECIDED。"
+    },
+    "href": "#quickstart",
+    "cta": {
+      "en": "Your first run",
+      "zh": "第一次跑通"
+    },
+    "ctaGithub": {
+      "en": "View on GitHub",
+      "zh": "在 GitHub 查看"
+    }
+  },
+  "advantages": [
+    {
+      "title": {
+        "en": "The verdict is arithmetic",
+        "zh": "结论是算出来的"
+      },
+      "body": {
+        "en": "HELD when the paired delta's 95% bootstrap CI includes zero, or when the skipped profile measured better. LOST when the CI excludes zero and fidelity fell. UNDECIDED below 16 items, on a missing paired cell, or when the manifests disagree on engine build, architecture or sampling. audit and verify run the same rules over the recorded cells.",
+        "zh": "成对差值的 95% bootstrap 区间包含 0，或者跳过 profile 反而更好时判 HELD；区间排除 0 且保真度下降时判 LOST；题目少于 16 条、缺少成对 cell，或两份 manifest 在 engine build、架构、采样上不一致时判 UNDECIDED。audit 和 verify 跑的是同一套规则，输入都是已记录的 cell。"
+      }
+    },
+    {
+      "title": {
+        "en": "KLD with its uncertainty attached",
+        "zh": "KLD 带着不确定度"
+      },
+      "body": {
+        "en": "llama-server cannot produce KLD. RouteReceipt runs llama-perplexity twice on the same text at -c 256, saves the full-routing logits on the first pass, and reports the mean with one standard error. The card shows 1 SE and gives a 95% half-width only as 1.96 × sigma. If the two GGUFs disagree on vocabulary, KLD is recorded as null with a reason instead of a number.",
+        "zh": "llama-server 出不了 KLD。RouteReceipt 对同一段文本用 -c 256 跑两遍 llama-perplexity，第一遍存下完整路由的 logits，报出均值和一个标准误；卡片上写 1 SE，95% 半宽只在需要时按 1.96 × sigma 给出。两个 GGUF 词表不一致时，KLD 记为 null 并写明原因，而不是硬报一个数。"
+      },
+      "chips": ["llama-perplexity ×2", "mean ± 1 SE", "kld: null on mismatch"]
+    },
+    {
+      "title": {
+        "en": "Two profiles, one engine child",
+        "zh": "两个 profile，一个引擎子进程"
+      },
+      "body": {
+        "en": "At most one engine child exists at a time: two llama-server sessions, then up to two perplexity passes. Both profiles get the same suite, temperature 0, seed 0 and a 512-token cap. RouteReceipt manages only --host 127.0.0.1, a free --port it reserves, --no-webui and -np 1; your engine_args stay verbatim in the manifest because they are part of the claim.",
+        "zh": "同一时刻最多一个引擎子进程：先两次 llama-server 会话，再最多两次 perplexity pass。两个 profile 用同一套题、temperature 0、seed 0、512 token 上限。RouteReceipt 只接管 --host 127.0.0.1、自己预留的空闲 --port、--no-webui 和 -np 1；你的 engine_args 原样写进 manifest，因为它们本来就是 claim 的一部分。"
+      },
+      "chips": ["one engine child", "arch from GGUF", "argv recorded"]
+    },
+    {
+      "title": {
+        "en": "The receipt is recomputable",
+        "zh": "凭证可以被重算"
+      },
+      "body": {
+        "en": "receipt.md renders only from receipt.json. verify recomputes every cell, the paired statistics, the verdict and the Markdown, then reports INTEGRITY OK or DRIFT. verify --replay first confirms the model fingerprint and engine build, re-runs one profile, and compares output hashes to report MATCH or DRIFT.",
+        "zh": "receipt.md 只从 receipt.json 渲染。verify 重算每个 cell、成对统计、结论和 Markdown，报 INTEGRITY OK 或 DRIFT。verify --replay 先核对模型指纹和 engine build，再重跑一个 profile，比对输出哈希，报 MATCH 或 DRIFT。"
+      },
+      "chips": ["INTEGRITY OK | DRIFT", "--replay", "receipts/<claim-id>/"]
+    }
+  ],
+  "demo": {
+    "title": {
+      "en": "One recorded run",
+      "zh": "真实录制的一次运行"
+    },
+    "note": {
+      "en": "A real CLI run recorded with asciinema, captured on Python 3.12. This run used the bundled offline fixture engine (tests/fake_llamacpp.py): it serves answers from suites/smoke.jsonl, prints the same Mean KLD line as llama-perplexity, and in lost mode makes the skipped profile miss every fourth item. The numbers prove the code path and the receipt format, not a checkpoint's measured quality.",
+      "zh": "一次真实的 CLI 录制（asciinema，Python 3.12）。这次运行用的是仓库自带的离线 fixture 引擎（tests/fake_llamacpp.py）：答案来自 suites/smoke.jsonl，KLD 行与 llama-perplexity 的输出格式一致，lost 模式下跳过 profile 每第四题答错。这些数字证明的是代码路径和凭证格式，不是某个 checkpoint 的实测质量。"
+    },
+    "source": "https://github.com/SuperMarioYL/routereceipt/blob/main/docs/demo-results.json",
+    "steps": [
+      {
+        "label": {
+          "en": "plan: two manifests",
+          "zh": "plan：两份 manifest"
+        },
+        "body": {
+          "en": "The claim names a 3-shard Q4_K_M GGUF, 6 of 6 active expert slots and a 4-of-6 override. plan reads general.architecture, fingerprints every shard and prints both manifests before anything runs.",
+          "zh": "claim 指向一个 3 分片的 Q4_K_M GGUF、6/6 激活专家槽和 4/6 的 override。plan 从 general.architecture 读出架构，对每个分片做指纹，在真正运行前打印两份 manifest。"
+        },
+        "image": "/assets/demo-0-light.svg",
+        "imageDark": "/assets/demo-0-dark.svg",
+        "command": "uv run routereceipt plan --claim examples/flash-next-22tps.yaml",
+        "output": "claim    flash-next-22tps   claimed 22.0 tok/s\n         source https://www.reddit.com/r/LocalLLaMA/comments/1xk8s6z/\nfull     examples/fixtures/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf\n         arch qwen3next  experts 6/384  shards 3/3\n         fprint cd8e33067941  engine build deadbee  (tests/fake_llamacpp.py)\n         ppl build deadbee  (tests/fake_llamacpp.py)\n         sampling temperature 0 seed 0 max_tokens 512\n         argv tests/fake_llamacpp.py -m examples/fixtures/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf --host 127.0.0.1 --port 62944 --no-webui -np 1 -ngl 99 -c 4096\nskipped  same model\n         arch qwen3next  experts 6 -> 4 of 384  shards 3/3\n         fprint cd8e33067941  engine build deadbee  (tests/fake_llamacpp.py)\n         ppl build deadbee  (tests/fake_llamacpp.py)\n         override qwen3next.expert_used_count=int:4\n         sampling temperature 0 seed 0 max_tokens 512\n         argv tests/fake_llamacpp.py -m examples/fixtures/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf --host 127.0.0.1 --port 62945 --no-webui -np 1 -ngl 99 -c 4096 --override-kv qwen3next.expert_used_count=int:4"
+      },
+      {
+        "label": {
+          "en": "audit: both profiles",
+          "zh": "audit：两个 profile"
+        },
+        "body": {
+          "en": "Two sequential server sessions over the 24-item suite, two perplexity passes at -c 256, then a paired bootstrap over the cells. The fixture run reports 23.8 versus 29.6 tok/s and a LOST verdict at -25.0 pp.",
+          "zh": "对 24 条题顺序跑两次 server 会话、两次 -c 256 的 perplexity pass，再对 cell 做成对 bootstrap。fixture 运行报出 23.8 对 29.6 tok/s，结论 LOST、-25.0 pp。"
+        },
+        "image": "/assets/demo-1-light.svg",
+        "imageDark": "/assets/demo-1-dark.svg",
+        "command": "ROUTERECEIPT_FAKE_MODE=lost ROUTERECEIPT_FAKE_SUITE=suites/smoke.jsonl uv run routereceipt audit --claim examples/flash-next-22tps.yaml",
+        "output": "[full] server up   24/24 items   median 23.8 tok/s\n[kld] llama-perplexity -c 256: mean 0.0412 ± 0.0019 (1 SE)\n[skipped] server up   24/24 items   median 29.6 tok/s\nverdict LOST: paired delta -25.0 pp, 95% CI -41.7 .. -8.3: the interval excludes zero and the skip lost fidelity\nwrote receipts/flash-next-22tps/receipt.md"
+      },
+      {
+        "label": {
+          "en": "receipt.md: the card",
+          "zh": "receipt.md：卡片"
+        },
+        "body": {
+          "en": "The Markdown card names the claim and the suite, keeps one row per profile, prints the KLD at 1 SE, and states the fidelity delta, its interval and the per-item resolution.",
+          "zh": "Markdown 卡片写明 claim 和题集，每个 profile 一行，KLD 标注 1 SE，并给出保真度差、区间和单题分辨率。"
+        },
+        "image": "/assets/demo-2-light.svg",
+        "imageDark": "/assets/demo-2-dark.svg",
+        "command": "sed -n '1,32p' receipts/flash-next-22tps/receipt.md",
+        "output": "# RouteReceipt: flash-next-22tps\n\nPaired routing receipt for one published speed claim. The same suite ran twice on the same machine: full routing and skipped routing.\n\n| field | value |\n| --- | --- |\n| claim | 22.0 tok/s |\n| source | https://www.reddit.com/r/LocalLLaMA/comments/1xk8s6z/ |\n| suite | `suites/smoke.jsonl` (24 items, sha256 `ba038e3119eb`) |\n| schema | `routereceipt/v1` |\n| engine | llama.cpp |\n| hardware | RTX 4090 24 GB |\n| model | Qwen3.8-Flash-Next |\n| note | gate pruning: cold experts dropped when router weights were low |\n| quant | Q4_K_M |\n\n## Verdict\n\n**LOST** — the speed was bought with quality\n\n- paired delta -25.0 pp, 95% CI -41.7 .. -8.3: the interval excludes zero and the skip lost fidelity\n\n## Summary\n\n| profile | routing | median tok/s | suite | KLD vs full (1 SE) |\n| --- | --- | --- | --- | --- |\n| full | 6/384 | 23.80 | 24/24 | - |\n| skipped | 6 -> 4 of 384 | 29.60 | 18/24 | 0.041200 ± 0.001900 |\n\nfidelity delta -25.0 pp (95% CI -41.7 .. -8.3), resolution 4.2 pp/item\nspeed delta +24.4% (median, same machine)"
+      },
+      {
+        "label": {
+          "en": "verify: recompute",
+          "zh": "verify：重算"
+        },
+        "body": {
+          "en": "verify recomputes every cell, the paired statistics, the verdict and the Markdown from receipt.json. Agreement prints INTEGRITY OK; any disagreement is DRIFT and exits 1.",
+          "zh": "verify 从 receipt.json 重算每个 cell、成对统计、结论和 Markdown。一致时打印 INTEGRITY OK，任何不一致都是 DRIFT 并退出 1。"
+        },
+        "image": "/assets/demo-3-light.svg",
+        "imageDark": "/assets/demo-3-dark.svg",
+        "command": "uv run routereceipt verify receipts/flash-next-22tps/receipt.json",
+        "output": "INTEGRITY OK  receipts/flash-next-22tps/receipt.json  verdict LOST"
+      }
+    ]
+  },
+  "quickstart": {
+    "title": {
+      "en": "Your first run",
+      "zh": "第一次跑通"
+    },
+    "body": {
+      "en": "You need Python 3.12 and uv. A real audit also needs llama-server and llama-perplexity from llama.cpp. The bundled claim points at the offline fixture engine, so plan works before you have a checkpoint; audit on your own model needs the binaries and the GGUF.",
+      "zh": "需要 Python 3.12 和 uv。真实审计还需要 llama.cpp 的 llama-server 与 llama-perplexity。仓库自带的 claim 指向离线 fixture 引擎，所以还没有 checkpoint 也能先跑 plan；要审自己的模型则需要这两个二进制和 GGUF。"
+    },
+    "steps": [
+      {
+        "title": {
+          "en": "Clone and sync",
+          "zh": "克隆并同步依赖"
+        },
+        "code": "git clone https://github.com/SuperMarioYL/routereceipt.git\ncd routereceipt\nuv sync"
+      },
+      {
+        "title": {
+          "en": "Resolve the bundled claim",
+          "zh": "解析自带的 claim"
+        },
+        "code": "uv run routereceipt plan --claim examples/flash-next-22tps.yaml"
+      },
+      {
+        "title": {
+          "en": "Point it at your model",
+          "zh": "换成你的模型"
+        },
+        "code": "mkdir -p claims\ncp examples/flash-next-22tps.yaml claims/mine.yaml\n$EDITOR claims/mine.yaml\nuv run routereceipt plan --claim claims/mine.yaml\nuv run routereceipt audit --claim claims/mine.yaml"
+      },
+      {
+        "title": {
+          "en": "Recompute the receipt",
+          "zh": "重算凭证"
+        },
+        "code": "uv run routereceipt verify receipts/mine/receipt.json\nuv run routereceipt verify receipts/mine/receipt.json --replay"
+      },
+      {
+        "title": {
+          "en": "Play the recorded run",
+          "zh": "回放录制"
+        },
+        "code": "asciinema play docs/demo.cast"
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "en": "The demo uses the offline fixture engine. Its tok/s and KLD are constants of the stub, not a GPU measurement; the verdict is a real output of the code path and a statement about the fixture, not about a checkpoint.",
+      "zh": "演示用的是离线 fixture 引擎。其中的 tok/s 和 KLD 是 stub 的常量，不是 GPU 实测；结论是代码路径的真实输出，说明的是 fixture，不是某个 checkpoint。"
+    },
+    {
+      "en": "The bundled suites/smoke.jsonl is a 24-item template. One item is 4.17 pp, so the receipt prints the per-item resolution and the interval and returns UNDECIDED below 16 items. The verdict covers the suite you supplied.",
+      "zh": "自带的 suites/smoke.jsonl 是 24 条题的模板。一题就是 4.17 pp，所以凭证会打印单题分辨率和区间，少于 16 条题时返回 UNDECIDED。结论只覆盖你提供的那套题。"
+    },
+    {
+      "en": "KLD needs llama-perplexity and a text file with at least 512 tokens for -c 256. A vocabulary mismatch between the two GGUFs records KLD as unavailable instead of reporting a number.",
+      "zh": "KLD 需要 llama-perplexity，以及一段至少 512 token 的文本用于 -c 256。两个 GGUF 词表不一致时，KLD 记为不可用，而不是报一个数。"
+    },
+    {
+      "en": "v0.1 supports llama.cpp only, exactly two declared profiles, exact-match grading and no claim scraping. No vLLM, SGLang, MLX or TensorRT-LLM adapter; no sweep for the best expert count and no pruning.",
+      "zh": "v0.1 只支持 llama.cpp，只接受两个声明好的 profile，采用精确匹配评分，不抓取 claim。没有 vLLM、SGLang、MLX、TensorRT-LLM 适配器，不扫描最佳专家数，也不做剪枝。"
+    },
+    {
+      "en": "No LLM judge, fuzzy grading, benchmark download or multiple-comparison correction. No quant ranking, GPU profiling, VRAM tuning or throughput advice.",
+      "zh": "没有 LLM 裁判、模糊评分、基准下载或多重比较校正，也不做量化档位排名、GPU 性能分析、显存调优或吞吐建议。"
+    },
+    {
+      "en": "No web UI, hosted registry, accounts, teams or cloud runs. Single-user, local, MIT. No Windows support, signed receipts or notarized timestamps; single-turn prompts with completions capped at 512 tokens.",
+      "zh": "没有 Web UI、托管 registry、账号、团队或云端运行。单用户、本地、MIT。不支持 Windows，没有签名凭证或公证时间戳；只做单轮提示，生成上限 512 token。"
+    }
+  ],
+  "scene": {
+    "kind": "neon-graph",
+    "fallback": "/assets/scene-dark.svg",
+    "fallbackLight": "/assets/scene-light.svg",
+    "caption": {
+      "en": "An illustrative particle graph: two routing profiles converge into one receipt. Exact counts and the recorded verdict are in the demo below.",
+      "zh": "首屏是示意粒子图：两个路由 profile 汇成一张凭证。真实计数与录制结论在下面的 Demo 里。"
+    }
+  },
+  "story": {
+    "intro": {
+      "title": {
+        "en": "One number cannot audit a configuration",
+        "zh": "一个数字审不了一份配置"
+      },
+      "body": {
+        "en": "A tok/s post usually shows one number, and rarely whether the run kept all routed experts or quietly used fewer. On a sparse MoE checkpoint that knob can move the counter without renaming the model file. Here each layer holds 384 experts: full routing keeps 6 of 6 active slots, the skipped profile 4 of 6. A single KLD number on one model cannot audit that, because the claim is a configuration — model, quant, engine flags and routing setting. RouteReceipt runs the same suite through two declared profiles and pairs the results item by item, so the delta is measured on items, not on tokens.",
+        "zh": "一条 tok/s 帖子通常只给一个数，很少说明这次运行是保住了全部路由专家，还是悄悄用得更少。在稀疏 MoE 上，这个开关足以让计数器变化，而模型文件名可以完全不变。这里每一层有 384 个专家：完整路由保留 6/6 个激活槽，跳过 profile 只留 4/6。单个模型上的一个 KLD 数字审不了这件事，因为 claim 本身是一份配置——模型、量化、引擎参数和路由设置。RouteReceipt 让同一套题走两个声明好的 profile，逐题配对，差值按题数而不是按 token 算。"
+      }
+    },
+    "sections": [
+      {
+        "title": {
+          "en": "From a claim file to a receipt",
+          "zh": "从 claim 文件到凭证"
+        },
+        "body": {
+          "en": "plan validates the claim and resolves both manifests: architecture read from general.architecture, original and overridden expert counts, a per-shard fingerprint of size plus head and tail 8 MiB SHA-256, engine and perplexity builds, argv and sampling. It exits 2 when the pair would be dishonest — a missing shard or binary, an override key that does not match the architecture, an override that is not strictly below the original, or an array-valued expert_used_count that llama.cpp would ignore. audit then runs the suite under both profiles, and receipt.py writes receipt.json, receipt.md, cells.jsonl, kld.log and the base logits.",
+          "zh": "plan 校验 claim 并解析两份 manifest：架构从 general.architecture 读取，记录原始与 override 后的专家数、每个分片的指纹（文件大小加头尾各 8 MiB SHA-256）、engine 与 perplexity 的 build、argv 和采样。遇到不诚实的配对时退出 2：缺分片或缺二进制、override 键与架构不匹配、override 没有严格低于原值，或 expert_used_count 是数组（llama.cpp 会忽略）。随后 audit 用两个 profile 跑题集，receipt.py 写出 receipt.json、receipt.md、cells.jsonl、kld.log 和基础 logits。"
+        },
+        "image": {
+          "light": "/assets/process-light.svg",
+          "dark": "/assets/process-dark.svg",
+          "alt": {
+            "en": "The RouteReceipt pipeline: claim to manifests, two profiles, receipt and verify",
+            "zh": "RouteReceipt 的处理流程：claim 到 manifest、两个 profile、凭证与 verify"
+          },
+          "mobile": {
+            "light": "/assets/process-mobile-light.svg",
+            "dark": "/assets/process-mobile-dark.svg"
+          }
+        }
+      },
+      {
+        "title": {
+          "en": "Architecture: one process, four modules",
+          "zh": "架构：一个进程，四个模块"
+        },
+        "body": {
+          "en": "A single Python process orchestrates llama.cpp; there is no daemon, database or service. claim.py owns the claim schema, GGUF metadata, shard fingerprint and profile resolution. engine.py runs the llama-server session and the perplexity KLD passes. audit.py owns the suite loop, exact-match grading, the paired bootstrap and the verdict inputs. receipt.py writes receipt.json and receipt.md and implements verify in integrity and replay modes. State lives only under receipts/<claim-id>/, and receipt.md is rendered solely from receipt.json.",
+          "zh": "一个 Python 进程调度 llama.cpp，没有常驻服务、数据库或微服务。claim.py 负责 claim schema、GGUF 元数据、分片指纹和 profile 解析；engine.py 跑 llama-server 会话与 perplexity 的 KLD pass；audit.py 负责题集循环、精确匹配评分、成对 bootstrap 和结论输入；receipt.py 写 receipt.json 与 receipt.md，并实现 integrity 与 replay 两种 verify。状态只落在 receipts/<claim-id>/ 下，receipt.md 只从 receipt.json 渲染。"
+        },
+        "image": {
+          "light": "/assets/architecture-light.svg",
+          "dark": "/assets/architecture-dark.svg",
+          "alt": {
+            "en": "RouteReceipt modules and the data that flows between them",
+            "zh": "RouteReceipt 的模块与它们之间的数据流"
+          },
+          "mobile": {
+            "light": "/assets/architecture-mobile-light.svg",
+            "dark": "/assets/architecture-mobile-dark.svg"
+          }
+        }
+      },
+      {
+        "title": {
+          "en": "What ships, what you bring",
+          "zh": "带了什么，要你准备什么"
+        },
+        "body": {
+          "en": "The adapter is llama.cpp only, with two declared profiles, exact-match grading, a paired 95% bootstrap interval, two-pass KLD at 1 SE, a 24-item suite template, integrity and replay verification, and local single-user MIT use. You bring llama-server and llama-perplexity, one GGUF (sharded is fine), either a lower expert count or a REAP-pruned GGUF for the skipped profile, a JSONL suite with at least 16 items, and a text file with enough tokens for llama-perplexity -c 256. Grading normalizes with NFKC, case folding, whitespace collapse and trailing-punctuation removal, because a fuzzy judge would make the receipt impossible to recompute.",
+          "zh": "适配器只有 llama.cpp，两个声明式 profile、精确匹配评分、成对的 95% bootstrap 区间、两遍 KLD 报 1 SE、24 条题的题集模板、integrity 与 replay 验证，以及本地单用户 MIT 使用。你要准备 llama-server 与 llama-perplexity、一个 GGUF（分片也可以）、跳过 profile 用的较低专家数或 REAP 剪枝后的 GGUF、至少 16 条题的 JSONL 题集，以及一段 token 足够 llama-perplexity -c 256 的文本。评分按 NFKC、大小写折叠、空白折叠和去尾标点做归一化，因为模糊裁判会让凭证无法重算。"
+        },
+        "image": {
+          "light": "/assets/integrations-light.svg",
+          "dark": "/assets/integrations-dark.svg",
+          "alt": {
+            "en": "Shipped capabilities and the inputs the operator supplies",
+            "zh": "已实现的能力与操作者需要提供的输入"
+          },
+          "mobile": {
+            "light": "/assets/integrations-mobile-light.svg",
+            "dark": "/assets/integrations-mobile-dark.svg"
+          }
+        }
+      }
+    ],
+    "details": [
+      {
+        "title": {
+          "en": "The claim file",
+          "zh": "claim 文件"
+        },
+        "body": {
+          "en": "A claim is hand-written YAML: the claim id, source URL and claimed tok/s, the full profile's model and shards, the engine and perplexity binaries, engine args, and the skipped profile as either a lower expert_used_count or a separate pruned GGUF. A REAP-pruned artifact replaces skipped.overrides with skipped.model and needs no override; the architecture still has to match the full profile or plan refuses the pair.",
+          "zh": "claim 是一份手写 YAML：claim id、来源 URL 和声称的 tok/s，完整 profile 的模型与分片，engine 与 perplexity 二进制，engine 参数，以及跳过 profile——可以是一个更低的 expert_used_count，也可以是一个单独的剪枝 GGUF。REAP 剪枝产物用 skipped.model 替代 skipped.overrides，不需要 override；但架构仍必须与完整 profile 一致，否则 plan 拒绝这对配对。"
+        },
+        "code": "id: flash-next-22tps\nsource_url: https://www.reddit.com/r/LocalLLaMA/comments/1xk8s6z/\nclaimed_tps: 22.0\nclaimed_settings:\n  model: Qwen3.8-Flash-Next\n  quant: Q4_K_M\n  engine: llama.cpp\nsuite: suites/smoke.jsonl\nkld_text: suites/kld.txt\n\nfull:\n  model: /models/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf\n  shards:\n    - /models/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf\n    - /models/qwen3.8-flash-next-Q4_K_M-00002-of-00003.gguf\n    - /models/qwen3.8-flash-next-Q4_K_M-00003-of-00003.gguf\n  engine_bin: /opt/llama.cpp/build/bin/llama-server\n  perplexity_bin: /opt/llama.cpp/build/bin/llama-perplexity\n  engine_args: [\"-ngl\", \"99\", \"-c\", \"4096\"]\n\nskipped:\n  overrides:\n    qwen3next.expert_used_count: 4"
+      },
+      {
+        "title": {
+          "en": "The three commands",
+          "zh": "三条命令"
+        },
+        "body": {
+          "en": "plan validates and prints both manifests; audit measures and writes the receipt; verify recomputes it. audit also accepts --suite and --kld-text to override the claim's paths, --resamples and --seed for the bootstrap, and --out for the receipt directory. verify --profile selects the profile to replay (the full profile by default).",
+          "zh": "plan 校验并打印两份 manifest；audit 测量并写凭证；verify 重算。audit 还接受 --suite 与 --kld-text 覆盖 claim 里的路径，--resamples 与 --seed 调整 bootstrap，--out 指定凭证目录。verify --profile 选择要重放的 profile（默认完整 profile）。"
+        },
+        "code": "uv run routereceipt plan --claim claims/mine.yaml\nuv run routereceipt audit --claim claims/mine.yaml\nuv run routereceipt verify receipts/mine/receipt.json\nuv run routereceipt verify receipts/mine/receipt.json --replay --profile full"
+      },
+      {
+        "title": {
+          "en": "What the suite can say",
+          "zh": "这套题能说明什么"
+        },
+        "body": {
+          "en": "The bundled suite is a template, not AIME25 and not a capability leaderboard. With 24 items one item is 4.17 pp, which is why the card prints both the resolution and the interval and returns UNDECIDED below 16 items. The bootstrap uses 2000 resamples with seed 0 in the recorded run; audit records the resample count and seed in the receipt so verify can reproduce the interval.",
+          "zh": "自带题集是模板，不是 AIME25，也不是能力榜。24 条题时一题就是 4.17 pp，所以卡片同时打印分辨率和区间，少于 16 条题就返回 UNDECIDED。录制运行里的 bootstrap 是 2000 次重采样、seed 0；audit 会把重采样次数和 seed 记进凭证，verify 才能复现区间。"
+        }
+      },
+      {
+        "title": {
+          "en": "The demo is a fixture, not a benchmark",
+          "zh": "演示是 fixture，不是跑分"
+        },
+        "body": {
+          "en": "The recorded cast runs against tests/fake_llamacpp.py, which serves suites/smoke.jsonl and prints the same Mean KLD summary line as llama-perplexity. In lost mode the skipped profile misses every fourth item, which is why this run ends at LOST. Point claims/mine.yaml at a real GGUF and your llama.cpp build to get numbers about your own hardware; every figure in the receipt comes from engine responses, not from the claim file.",
+          "zh": "录制的 cast 跑在 tests/fake_llamacpp.py 上：它从 suites/smoke.jsonl 取答案，并打印与 llama-perplexity 相同的 Mean KLD 汇总行。lost 模式下跳过 profile 每第四题答错，所以这次运行落在 LOST。要看自己硬件的数字，把 claims/mine.yaml 指向真实 GGUF 和你自己的 llama.cpp 构建；凭证里的每个数字都来自引擎响应，而不是 claim 文件。"
+        }
+      }
+    ]
+  },
+  "cta": {
+    "headline": {
+      "en": "Audit a claim on your own machine.",
+      "zh": "在自己的机器上审一份 claim。"
+    },
+    "sub": {
+      "en": "One suite, two profiles, an artifact you can re-run.",
+      "zh": "一套题、两个 profile，一份可以重跑的产物。"
+    },
+    "button": {
+      "en": "Read the source on GitHub",
+      "zh": "在 GitHub 查看源码"
+    }
+  },
+  "footer": {
+    "tag": {
+      "en": "Paired routing receipts for llama.cpp. MIT-licensed.",
+      "zh": "llama.cpp 的成对路由凭证。MIT 开源。"
+    }
+  }
+}
