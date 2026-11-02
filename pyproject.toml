@@ -35,6 +35,9 @@ routereceipt = "routereceipt.cli:main"
 [dependency-groups]
 dev = ["pytest>=8.2,<9"]
 
+[tool.hatch.build]
+exclude = ["_build_ctx.json", ".build_metadata*", ".builder_*", ".stage_*", ".prompt_*", "*.egg-info"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/routereceipt"]
 
