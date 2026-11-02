@@ -1,0 +1,40 @@
+# build scratch
+PUBLISH_BLOCKED.md
+BUILD_SETUP_NEXT_STEPS.md
+_build_ctx.json
+.spawn.*
+.builder_*
+.build_metadata*
+.stage_*
+
+# agent editor state
+.claude/
+CLAUDE.md
+
+# bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# virtualenvs and local installs
+.venv/
+venv/
+*.egg-info/
+
+# build artifacts
+build/
+dist/
+*.whl
+
+# tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# local runs
+receipts/
+
+# OS noise
+.DS_Store
