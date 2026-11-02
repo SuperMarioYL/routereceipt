@@ -1,0 +1,80 @@
+{
+  "product": "RouteReceipt",
+  "version": "0.1.0",
+  "captured_at": "2026-11-03",
+  "mode": "offline fixture run",
+  "fixture_engine": "tests/fake_llamacpp.py",
+  "fixture_note": "The fixture serves answers from suites/smoke.jsonl, prints the same 'Mean    KLD:' stdout line as llama-perplexity, and in lost mode makes the skipped profile miss every fourth item. These numbers demonstrate the CLI and receipt format, not a checkpoint's measured quality.",
+  "environment": {
+    "python": "3.12",
+    "runner": "uv",
+    "cli_recorder": "asciinema 3.2.0",
+    "cast_format": "asciicast v2",
+    "tty": "headless, 100x32"
+  },
+  "input": {
+    "claim": "examples/flash-next-22tps.yaml",
+    "suite": "suites/smoke.jsonl",
+    "suite_items": 24,
+    "kld_text": "suites/kld.txt",
+    "full_model": "examples/fixtures/qwen3.8-flash-next-Q4_K_M-00001-of-00003.gguf",
+    "shards": 3,
+    "arch": "qwen3next",
+    "expert_used_count_full": 6,
+    "expert_used_count_skipped": 4,
+    "expert_count": 384,
+    "claim_tps": 22.0
+  },
+  "commands": [
+    "uv run routereceipt plan --claim examples/flash-next-22tps.yaml",
+    "ROUTERECEIPT_FAKE_MODE=lost ROUTERECEIPT_FAKE_SUITE=suites/smoke.jsonl uv run routereceipt audit --claim examples/flash-next-22tps.yaml",
+    "sed -n '1,32p' receipts/flash-next-22tps/receipt.md",
+    "uv run routereceipt verify receipts/flash-next-22tps/receipt.json"
+  ],
+  "output": {
+    "audit_lines": [
+      "[full] server up   24/24 items   median 23.8 tok/s",
+      "[kld] llama-perplexity -c 256: mean 0.0412 ± 0.0019 (1 SE)",
+      "[skipped] server up   24/24 items   median 29.6 tok/s",
+      "verdict LOST: paired delta -25.0 pp, 95% CI -41.7 .. -8.3: the interval excludes zero and the skip lost fidelity",
+      "wrote receipts/flash-next-22tps/receipt.md"
+    ],
+    "verify": "INTEGRITY OK  receipts/flash-next-22tps/receipt.json  verdict LOST",
+    "speed": {
+      "tps_full": 23.8,
+      "tps_skipped": 29.6,
+      "delta_pct": 24.37
+    },
+    "fidelity": {
+      "correct_full": 24,
+      "correct_skipped": 18,
+      "delta_pp": -25.0,
+      "ci95": [-41.67, -8.33],
+      "resolution_pp": 4.17,
+      "bootstrap_resamples": 2000,
+      "bootstrap_seed": 0
+    },
+    "kld": {
+      "mean": 0.0412,
+      "sigma": 0.0019,
+      "sigma_kind": "one standard error",
+      "n_ctx": 256,
+      "vocabulary_size": 151936
+    },
+    "verdict": "LOST"
+  },
+  "artifacts": {
+    "cast": "docs/demo.cast",
+    "cast_script": "docs/demo.sh",
+    "gif_script": "docs/demo.tape",
+    "receipt_json": "receipts/flash-next-22tps/receipt.json",
+    "receipt_md": "receipts/flash-next-22tps/receipt.md"
+  },
+  "limitations": [
+    "Fixture engine: the reported tok/s and KLD are constants of the offline stub, not a GPU measurement.",
+    "24-item suite: one item is 4.17 pp; the receipt prints resolution and returns UNDECIDED below 16 items.",
+    "KLD requires llama-perplexity and a text file with at least 512 tokens for -c 256.",
+    "v0.1 supports llama.cpp only, exactly two profiles, exact-match grading and no claim scraping.",
+    "A vocabulary mismatch between the two GGUFs records KLD as unavailable instead of reporting a number."
+  ]
+}

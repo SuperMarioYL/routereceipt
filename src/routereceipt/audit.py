@@ -561,7 +561,7 @@ def audit_claim(
         document, receipt_dir, cells, kld_result.log
     )
     lines.append(f"verdict {verdict}: {reasons[0] if reasons else ''}".rstrip())
-    lines.append(f"wrote {markdown_path}")
+    lines.append(f"wrote {_display_path(markdown_path)}")
     return AuditResult(
         document=document,
         json_path=json_path,
@@ -718,3 +718,17 @@ def _with_fresh_port(argv: list[str], profile_id: str) -> list[str]:
 def _fs(raw: str | Path) -> Path:
     path = Path(raw).expanduser()
     return path if path.is_absolute() else Path.cwd() / path
+
+
+def _display_path(path: Path) -> str:
+    """Print the receipt path the way the user will type it back.
+
+    ``--out`` is resolved to an absolute path so the audit can run from any
+    directory, but echoing the absolute path buries the useful part in the
+    caller's home directory. Relative is used when the file sits under the
+    current directory, absolute otherwise.
+    """
+    try:
+        return str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)
