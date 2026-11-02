@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 
 import gguf
@@ -19,6 +20,14 @@ import yaml
 from pydantic import ValidationError
 from typer.testing import CliRunner
 
+from routereceipt.audit import (
+    AuditError,
+    load_suite,
+    parse_kld_line,
+    read_logits_header,
+    replay_receipt,
+    tokenizer_mismatch,
+)
 from routereceipt.claim import (
     Claim,
     ClaimError,
@@ -35,11 +44,24 @@ from routereceipt.engine import (
     free_port,
     probe_build,
 )
-from routereceipt.receipt import plan_document, render_plan
+from routereceipt.receipt import (
+    answers_match,
+    decide_verdict,
+    extract_answer,
+    fidelity_block,
+    load_document,
+    normalize_answer,
+    plan_document,
+    render_markdown,
+    render_plan,
+    verify_integrity,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FAKE_ENGINE = Path(__file__).resolve().parent / "fake_llamacpp.py"
 EXAMPLE_CLAIM = REPO_ROOT / "examples" / "flash-next-22tps.yaml"
+SMOKE_SUITE = REPO_ROOT / "suites" / "smoke.jsonl"
+KLD_TEXT = REPO_ROOT / "suites" / "kld.txt"
 
 
 def write_gguf(
@@ -50,6 +72,7 @@ def write_gguf(
     total: int | None = 384,
     array_used: bool = False,
     name: str = "fixture",
+    vocab: int = 151936,
 ) -> Path:
     """Write a zero-tensor GGUF header; enough for metadata and fingerprinting."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +84,7 @@ def write_gguf(
         writer.add_array(f"{arch}.expert_used_count", [experts or 1, experts or 1])
     elif experts is not None:
         writer.add_expert_used_count(experts)
-    writer.add_vocab_size(151936)
+    writer.add_vocab_size(vocab)
     writer.add_tokenizer_model("gpt2")
     writer.write_header_to_file()
     writer.write_kv_data_to_file()
@@ -741,3 +764,575 @@ class TestExampleClaim:
         assert "arch qwen3next" in rendered
         assert "experts 6 -> 4 of 384" in rendered
         assert "shards 3/3" in rendered
+
+
+# ---------------------------------------------------------------------------
+# m2: suite, grading, statistics, KLD and the receipt
+# ---------------------------------------------------------------------------
+
+
+def suite_subset(tmp_path: Path, count: int = 24) -> Path:
+    lines = SMOKE_SUITE.read_text(encoding="utf-8").splitlines()[:count]
+    path = tmp_path / f"suite-{count}.jsonl"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def audit_claim_file(
+    tmp_path: Path, *, count: int = 24, reap_vocab: int | None = None, kld: bool = True
+) -> tuple[Path, Path]:
+    """A claim that points at the fake engine and a suite copy."""
+    model = write_gguf(tmp_path / "models" / "full.gguf")
+    if reap_vocab is None:
+        skipped: dict[str, object] = {
+            "overrides": {"qwen3next.expert_used_count": 4}
+        }
+    else:
+        pruned = write_gguf(
+            tmp_path / "models" / "reap.gguf", experts=4, vocab=reap_vocab
+        )
+        skipped = {"model": str(pruned)}
+    suite = suite_subset(tmp_path, count)
+    data = claim(
+        profile(model),
+        skipped,
+        suite=str(suite),
+        kld_text=str(KLD_TEXT) if kld else None,
+    )
+    return write_claim_file(tmp_path / "claim.yaml", data), suite
+
+
+def fake_env(
+    monkeypatch: pytest.MonkeyPatch, suite: Path, mode: str = "lost"
+) -> None:
+    monkeypatch.setenv("ROUTERECEIPT_FAKE_SUITE", str(suite))
+    monkeypatch.setenv("ROUTERECEIPT_FAKE_MODE", mode)
+
+
+def run_audit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    mode: str = "lost",
+    count: int = 24,
+    reap_vocab: int | None = None,
+) -> tuple[int, str, Path]:
+    claim_path, suite = audit_claim_file(
+        tmp_path, count=count, reap_vocab=reap_vocab
+    )
+    fake_env(monkeypatch, suite, mode)
+    out = tmp_path / "out"
+    code, output = invoke(
+        "audit", "--claim", str(claim_path), "--out", str(out)
+    )
+    return code, output, out / "test-claim"
+
+
+class TestAnswerGrading:
+    def test_extracts_a_short_answer_from_a_line_prefix(self) -> None:
+        assert extract_answer("Answer: 4") == "4"
+        assert extract_answer("Final answer: Paris.") == "Paris"
+        assert extract_answer("**Au**.") == "Au"
+
+    def test_takes_the_first_non_empty_line(self) -> None:
+        assert extract_answer("\n\n51\nBecause 17 * 3 = 51") == "51"
+
+    def test_normalizes_case_space_and_punctuation(self) -> None:
+        assert normalize_answer("  PARIS. ") == "paris"
+        assert normalize_answer("New   York") == "new york"
+
+    def test_exact_match_after_normalization(self) -> None:
+        assert answers_match("**Paris**.", "paris")
+        assert answers_match("Answer: Au", "AU")
+        assert not answers_match("cactus", "cacti")
+        assert not answers_match("The capital is Paris", "paris")
+
+
+class TestPairedStatistics:
+    def test_equal_profiles_hold(self) -> None:
+        pairs = [(True, True)] * 24
+        fidelity = fidelity_block(24, pairs)
+        verdict, reasons = decide_verdict(
+            fidelity, items=24, comparable=True
+        )
+
+        assert fidelity["delta_pp"] == 0.0
+        assert fidelity["ci95"] == [0.0, 0.0]
+        assert verdict == "HELD"
+        assert "includes zero" in reasons[0]
+
+    def test_six_lost_items_are_lost(self) -> None:
+        pairs = [(True, index >= 6) for index in range(24)]
+        fidelity = fidelity_block(24, pairs)
+        verdict, _ = decide_verdict(fidelity, items=24, comparable=True)
+
+        assert fidelity["delta_pp"] == -25.0
+        assert fidelity["ci95"][1] < 0
+        assert verdict == "LOST"
+
+    def test_suite_below_sixteen_items_is_undecided(self) -> None:
+        fidelity = fidelity_block(12, [(True, True)] * 12)
+
+        verdict, reasons = decide_verdict(
+            fidelity, items=12, comparable=True
+        )
+
+        assert verdict == "UNDECIDED"
+        assert "at least 16" in reasons[0]
+
+    def test_missing_pairs_are_undecided(self) -> None:
+        fidelity = fidelity_block(24, [(True, True)] * 20)
+
+        verdict, _ = decide_verdict(fidelity, items=24, comparable=True)
+
+        assert verdict == "UNDECIDED"
+
+    def test_incomparable_manifests_are_undecided(self) -> None:
+        fidelity = fidelity_block(24, [(True, True)] * 24)
+
+        verdict, _ = decide_verdict(fidelity, items=24, comparable=False)
+
+        assert verdict == "UNDECIDED"
+
+    def test_bootstrap_is_seeded_and_stable(self) -> None:
+        pairs = [(True, index % 3 != 0) for index in range(24)]
+
+        first = fidelity_block(24, pairs, seed=7)
+        second = fidelity_block(24, pairs, seed=7)
+
+        assert first == second
+        assert first["bootstrap"] == {"resamples": 2000, "seed": 7}
+
+
+class TestSuiteLoading:
+    def test_bundled_suite_has_24_unique_items(self) -> None:
+        digest, items = load_suite(SMOKE_SUITE)
+
+        assert re.fullmatch(r"[0-9a-f]{64}", digest)
+        assert len(items) == 24
+        assert len({item.id for item in items}) == 24
+        assert all(item.answer and item.prompt for item in items)
+
+    def test_rejects_a_duplicate_id(self, tmp_path: Path) -> None:
+        path = tmp_path / "suite.jsonl"
+        path.write_text(
+            '{"id": "a", "prompt": "p", "answer": "x"}\n'
+            '{"id": "a", "prompt": "q", "answer": "y"}\n',
+            encoding="utf-8",
+        )
+
+        with pytest.raises(AuditError) as info:
+            load_suite(path)
+
+        assert "duplicate id" in str(info.value)
+
+    def test_rejects_malformed_json(self, tmp_path: Path) -> None:
+        path = tmp_path / "suite.jsonl"
+        path.write_text("{not json}\n", encoding="utf-8")
+
+        with pytest.raises(AuditError) as info:
+            load_suite(path)
+
+        assert "line 1" in str(info.value)
+
+    def test_rejects_an_item_without_an_answer(self, tmp_path: Path) -> None:
+        path = tmp_path / "suite.jsonl"
+        path.write_text('{"id": "a", "prompt": "p"}\n', encoding="utf-8")
+
+        with pytest.raises(AuditError) as info:
+            load_suite(path)
+
+        assert "missing answer" in str(info.value)
+
+
+class TestKldProtocol:
+    def test_parses_the_stdout_summary_line(self) -> None:
+        line = "Mean    KLD:   0.041200 ±   0.001900"
+
+        assert parse_kld_line(line) == (0.0412, 0.0019)
+
+    def test_a_plain_ppl_line_is_not_a_kld_line(self) -> None:
+        assert parse_kld_line("Mean PPL: 8.123456 ± 0.045678") is None
+
+    def test_fake_engine_writes_the_documented_logits_layout(
+        self, tmp_path: Path
+    ) -> None:
+        model = write_gguf(tmp_path / "model.gguf")
+        logits = tmp_path / "base.logits"
+
+        proc = subprocess.run(
+            [
+                str(FAKE_ENGINE),
+                "-m",
+                str(model),
+                "-f",
+                str(KLD_TEXT),
+                "-c",
+                "256",
+                "--save-all-logits",
+                str(logits),
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+        assert proc.returncode == 0
+        assert logits.read_bytes()[:8] == b"_logits_"
+        assert read_logits_header(logits) == (256, 151936, 1)
+
+    def test_kl_divergence_alone_is_refused(self, tmp_path: Path) -> None:
+        model = write_gguf(tmp_path / "model.gguf")
+
+        proc = subprocess.run(
+            [
+                str(FAKE_ENGINE),
+                "-m",
+                str(model),
+                "-f",
+                str(KLD_TEXT),
+                "-c",
+                "256",
+                "--kl-divergence",
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+        assert proc.returncode == 1
+        assert "--kl-divergence-base" in proc.stderr
+
+    def test_both_flags_print_the_utf8_summary_on_stdout(
+        self, tmp_path: Path
+    ) -> None:
+        model = write_gguf(tmp_path / "model.gguf")
+        logits = tmp_path / "base.logits"
+        base = [
+            str(FAKE_ENGINE),
+            "-m",
+            str(model),
+            "-f",
+            str(KLD_TEXT),
+            "-c",
+            "256",
+        ]
+        subprocess.run(
+            base + ["--save-all-logits", str(logits)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+        proc = subprocess.run(
+            base
+            + [
+                "--kl-divergence",
+                "--kl-divergence-base",
+                str(logits),
+                "--override-kv",
+                "qwen3next.expert_used_count=int:4",
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+        assert proc.returncode == 0
+        assert "Mean    KLD:" in proc.stdout
+        assert "±" in proc.stdout
+        assert parse_kld_line(proc.stdout) == (0.0412, 0.0019)
+
+    def test_vocabulary_identity_comes_from_the_ggufs(self, tmp_path: Path) -> None:
+        full = read_gguf_meta(write_gguf(tmp_path / "full.gguf"))
+        same = read_gguf_meta(write_gguf(tmp_path / "same.gguf", name="other"))
+        other = read_gguf_meta(
+            write_gguf(tmp_path / "other.gguf", name="third", vocab=1000)
+        )
+
+        assert tokenizer_mismatch(full, same) is None
+        reason = tokenizer_mismatch(full, other)
+        assert reason is not None
+        assert "vocabulary size differs" in reason
+
+    def test_audit_passes_both_flags_with_one_text_and_context(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        claim_path, suite = audit_claim_file(tmp_path)
+        fake_env(monkeypatch, suite, "lost")
+        argv_log = tmp_path / "argv.jsonl"
+        monkeypatch.setenv("ROUTERECEIPT_FAKE_ARGV_LOG", str(argv_log))
+
+        code, _ = invoke(
+            "audit",
+            "--claim",
+            str(claim_path),
+            "--out",
+            str(tmp_path / "out"),
+        )
+
+        assert code == 0
+        calls = [
+            json.loads(line)
+            for line in argv_log.read_text(encoding="utf-8").splitlines()
+        ]
+        first = next(call for call in calls if "--save-all-logits" in call)
+        second = next(call for call in calls if "--kl-divergence" in call)
+        assert "--kl-divergence-base" in second
+        assert first[first.index("-f") + 1] == second[second.index("-f") + 1]
+        assert first[first.index("-c") + 1] == second[second.index("-c") + 1]
+        assert first[first.index("-c") + 1] == "256"
+        assert first[first.index("-m") + 1] == second[second.index("-m") + 1]
+        # The skipped pass must actually skip routing, not compare full to full.
+        assert "--override-kv" in second
+
+
+class TestAuditCommand:
+    def test_lost_fixture_writes_both_artifacts(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, output, directory = run_audit(tmp_path, monkeypatch, mode="lost")
+
+        assert code == 0
+        assert "median 23.8 tok/s" in output
+        assert "median 29.6 tok/s" in output
+        document = json.loads((directory / "receipt.json").read_text())
+        markdown = (directory / "receipt.md").read_text(encoding="utf-8")
+
+        assert document["schema"] == "routereceipt/v1"
+        assert document["verdict"] == "LOST"
+        assert len(document["cells"]) == 48
+        assert set(document["manifest"]) == {"full", "skipped"}
+        assert document["speed"] == {
+            "tps_full": 23.8,
+            "tps_skipped": 29.6,
+            "delta_pct": 24.37,
+        }
+        assert document["fidelity"]["delta_pp"] == -25.0
+        assert document["fidelity"]["ci95"][1] < 0
+        assert document["fidelity"]["resolution_pp"] == 4.17
+        assert document["kld"]["mean"] == 0.0412
+        assert document["kld"]["sigma"] == 0.0019
+        assert "ci95" not in document["kld"]
+        assert (directory / "cells.jsonl").is_file()
+        assert (directory / "kld.log").is_file()
+
+        # The card carries both manifests, the 24-row table and the 1-SE KLD.
+        assert "6 -> 4 of 384" in markdown
+        assert "Mean KLD 0.041200 ± 0.001900 (1 SE" in markdown
+        assert "resolution 4.2 pp/item" in markdown
+        assert "**LOST**" in markdown
+        assert len(re.findall(r"^\| m\d{2} \|", markdown, re.MULTILINE)) == 24
+
+    def test_held_fixture_holds(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="held")
+
+        assert code == 0
+        document = json.loads((directory / "receipt.json").read_text())
+        assert document["verdict"] == "HELD"
+        assert document["fidelity"]["delta_pp"] == 0.0
+        assert document["fidelity"]["ci95"] == [0.0, 0.0]
+
+    def test_twelve_item_fixture_is_undecided(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(
+            tmp_path, monkeypatch, mode="lost", count=12
+        )
+
+        assert code == 0
+        document = json.loads((directory / "receipt.json").read_text())
+        assert document["verdict"] == "UNDECIDED"
+        assert document["fidelity"]["items"] == 12
+        assert "at least 16" in document["reasons"][0]
+
+    def test_vocabulary_mismatch_records_kld_unavailable(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, output, directory = run_audit(
+            tmp_path, monkeypatch, mode="held", reap_vocab=1000
+        )
+
+        assert code == 0
+        document = json.loads((directory / "receipt.json").read_text())
+        markdown = (directory / "receipt.md").read_text(encoding="utf-8")
+        assert document["kld"] is None
+        assert "vocabulary size differs" in document["kld_reason"]
+        assert "unavailable" in output
+        assert "KLD unavailable" in markdown
+        assert "Mean KLD" not in markdown
+
+    def test_a_claim_without_kld_text_says_why(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        claim_path, suite = audit_claim_file(tmp_path, kld=False)
+        fake_env(monkeypatch, suite, "held")
+
+        code, _ = invoke(
+            "audit", "--claim", str(claim_path), "--out", str(tmp_path / "out")
+        )
+
+        assert code == 0
+        document = json.loads(
+            (tmp_path / "out" / "test-claim" / "receipt.json").read_text()
+        )
+        assert document["kld"] is None
+        assert "kld_text" in document["kld_reason"]
+
+    def test_missing_suite_is_an_error(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        model = write_gguf(tmp_path / "models" / "full.gguf")
+        data = claim(
+            profile(model),
+            {"overrides": {"qwen3next.expert_used_count": 4}},
+            suite=str(tmp_path / "absent.jsonl"),
+        )
+        path = write_claim_file(tmp_path / "claim.yaml", data)
+
+        code, output = invoke("audit", "--claim", str(path), "--out", str(tmp_path / "out"))
+
+        assert code == 2
+        assert "missing suite" in output
+
+
+# ---------------------------------------------------------------------------
+# m3: integrity, replay and byte-stable re-rendering
+# ---------------------------------------------------------------------------
+
+
+class TestVerify:
+    def test_untouched_receipt_is_integrity_ok(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="lost")
+        assert code == 0
+
+        code, output = invoke("verify", str(directory / "receipt.json"))
+
+        assert code == 0
+        assert "INTEGRITY OK" in output
+        assert "verdict LOST" in output
+
+    def test_rerendering_from_json_is_byte_identical(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="lost")
+        assert code == 0
+
+        document = load_document(directory / "receipt.json")
+
+        assert render_markdown(document) == (directory / "receipt.md").read_text(
+            encoding="utf-8"
+        )
+        assert verify_integrity(
+            document, markdown_path=directory / "receipt.md"
+        ) == []
+
+    def test_a_flipped_cell_is_drift(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="lost")
+        assert code == 0
+        path = directory / "receipt.json"
+        document = json.loads(path.read_text())
+        for cell in document["cells"]:
+            if cell["profile_id"] == "skipped":
+                cell["correct"] = not cell["correct"]
+                break
+        path.write_text(
+            json.dumps(document, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+
+        code, output = invoke("verify", str(path))
+
+        assert code == 1
+        assert "DRIFT" in output
+        assert "cell skipped/m01" in output
+
+    def test_a_missing_cell_makes_the_verdict_undecided(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="held")
+        assert code == 0
+        document = load_document(directory / "receipt.json")
+        document["cells"] = [
+            cell
+            for index, cell in enumerate(document["cells"])
+            if not (cell["profile_id"] == "skipped" and index > 40)
+        ]
+
+        problems = verify_integrity(document)
+
+        assert any("verdict is 'HELD', recomputed 'UNDECIDED'" in p for p in problems)
+
+    def test_kld_ci95_is_rejected_in_favour_of_sigma(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="held")
+        assert code == 0
+        document = load_document(directory / "receipt.json")
+        document["kld"]["ci95"] = [0.0, 0.1]
+
+        problems = verify_integrity(document)
+
+        assert any("sigma" in problem for problem in problems)
+
+    def test_replay_matches_on_the_same_engine(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="lost")
+        assert code == 0
+
+        code, output = invoke(
+            "verify", str(directory / "receipt.json"), "--replay"
+        )
+
+        assert code == 0
+        assert "REPLAY MATCH" in output
+        assert "24/24 cells reproduced" in output
+
+    def test_replay_drifts_after_a_model_change(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="lost")
+        assert code == 0
+
+        model = tmp_path / "models" / "full.gguf"
+        with model.open("ab") as handle:
+            handle.write(b"\x00")
+
+        code, output = invoke(
+            "verify", str(directory / "receipt.json"), "--replay"
+        )
+
+        assert code == 1
+        assert "REPLAY DRIFT" in output
+        assert "model fingerprint changed for full" in output
+
+
+class TestPerProfileBinaries:
+    def test_skipped_binary_changes_only_the_skipped_manifest(
+        self, tmp_path: Path
+    ) -> None:
+        model = write_gguf(tmp_path / "models" / "full.gguf")
+        alternate = tmp_path / "bin" / "llama-server-alt"
+        alternate.parent.mkdir()
+        alternate.write_text(
+            "#!/bin/sh\necho 'version: 4242 (abc1234)'\n", encoding="utf-8"
+        )
+        alternate.chmod(0o755)
+        full = profile(model, engine=FAKE_ENGINE)
+        skipped = {
+            "overrides": {"qwen3next.expert_used_count": 4},
+            "engine_bin": str(alternate),
+        }
+
+        plan = resolve_plan(parse(claim(full, skipped)))
+
+        assert plan.full.engine_bin == str(FAKE_ENGINE)
+        assert plan.full.engine_build == "deadbee"
+        assert plan.full.argv[0] == str(FAKE_ENGINE)
+        assert plan.skipped.engine_bin == str(alternate)
+        assert plan.skipped.engine_build == "abc1234"
+        assert plan.skipped.argv[0] == str(alternate)

@@ -1,0 +1,24 @@
+{"id": "m01", "prompt": "What is 2 + 2? Reply with the number only.", "answer": "4"}
+{"id": "m02", "prompt": "What is 17 * 3? Reply with the number only.", "answer": "51"}
+{"id": "m03", "prompt": "What is the capital of France? Reply with the city only.", "answer": "Paris"}
+{"id": "m04", "prompt": "What is the chemical symbol for gold? Reply with the symbol only.", "answer": "Au"}
+{"id": "m05", "prompt": "What is 12 / 4? Reply with the number only.", "answer": "3"}
+{"id": "m06", "prompt": "What is the square root of 81? Reply with the number only.", "answer": "9"}
+{"id": "m07", "prompt": "Which planet is the largest in the Solar System? Reply with the planet name only.", "answer": "Jupiter"}
+{"id": "m08", "prompt": "What is 5 written in binary? Reply with the digits only.", "answer": "101"}
+{"id": "m09", "prompt": "What is 5 factorial? Reply with the number only.", "answer": "120"}
+{"id": "m10", "prompt": "What is the opposite of hot? Reply with one word only.", "answer": "cold"}
+{"id": "m11", "prompt": "How many sides does a hexagon have? Reply with the number only.", "answer": "6"}
+{"id": "m12", "prompt": "What is 100 - 37? Reply with the number only.", "answer": "63"}
+{"id": "m13", "prompt": "Who wrote the play Hamlet? Reply with the surname only.", "answer": "Shakespeare"}
+{"id": "m14", "prompt": "What is the chemical symbol for sodium? Reply with the symbol only.", "answer": "Na"}
+{"id": "m15", "prompt": "What is 3 raised to the power 4? Reply with the number only.", "answer": "81"}
+{"id": "m16", "prompt": "What is the smallest prime number? Reply with the number only.", "answer": "2"}
+{"id": "m17", "prompt": "How many days are in a leap year? Reply with the number only.", "answer": "366"}
+{"id": "m18", "prompt": "At one atmosphere, at what temperature Celsius does water boil? Reply with the number only.", "answer": "100"}
+{"id": "m19", "prompt": "What is the plural of cactus? Reply with the word only.", "answer": "cacti"}
+{"id": "m20", "prompt": "What is 9 * 9? Reply with the number only.", "answer": "81"}
+{"id": "m21", "prompt": "At one atmosphere, at what temperature Celsius does water freeze? Reply with the number only.", "answer": "0"}
+{"id": "m22", "prompt": "Which ocean is the largest on Earth? Reply with the ocean name only.", "answer": "Pacific"}
+{"id": "m23", "prompt": "What is 40 in Roman numerals? Reply with the numerals only.", "answer": "XL"}
+{"id": "m24", "prompt": "What is 144 / 12? Reply with the number only.", "answer": "12"}

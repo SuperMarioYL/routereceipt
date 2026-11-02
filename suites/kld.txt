@@ -1,0 +1,123 @@
+A routing receipt compares one suite of short prompts under two inference
+profiles. The profiles share an engine, a machine, a sampling temperature, a
+seed, and a token budget. They differ in exactly one declared knob: the number
+of routed experts used per token, or the checkpoint itself when a pruned file
+is substituted. Because the prompt set, the decoding policy, and the engine
+build stay fixed, any difference in answers or in the divergence measured
+against the baseline logits is attributable to that knob. This text exists to
+give the divergence pass enough tokens to work with. It is ordinary prose, not
+a benchmark, and it carries no hidden instructions.
+
+Language models assign a probability to every token in a vocabulary given the
+tokens that came before. A low-bit quantisation or a narrower expert selection
+does not remove that ability; it changes the distribution slightly. When the
+change is small, the model still answers most short questions correctly and the
+loss is invisible unless one measures a distributional distance. When the
+change is large, the model starts to substitute plausible but wrong tokens, and
+the answers themselves become wrong. The two failure modes are different, and
+a receipt reports them separately: task fidelity comes from exact match on the
+suite, while distributional drift comes from a divergence measure between the
+full-routing and the reduced-routing logits.
+
+The divergence measure used here is the Kullback-Leibler divergence, computed
+over the same token stream for both profiles. One pass runs the baseline
+profile and saves its per-token log probabilities for every position in the
+chunk. A second pass runs the reduced profile with the saved file as a
+reference and accumulates the divergence. Both passes must read the same text
+file, must use the same context length, and must agree on the vocabulary. If
+the vocabulary differs, the per-token indices no longer line up, and the
+reported mean is meaningless even though the tool keeps running. A receipt
+therefore checks vocabulary size and a tokenizer token hash from both model
+headers before it launches the second pass, and records the divergence as
+unavailable when the check fails.
+
+The mean divergence is printed with one standard error. That error describes
+how precisely the mean over the processed tokens is known; it is not a
+confidence interval over future prompts. A 95 percent interval around the mean
+would be roughly 1.96 times that error, and the receipt labels the difference
+explicitly so a reader does not compare the printed number with a confidence
+interval from a different report. The number is useful as a drift indicator
+alongside the task delta, not as a substitute for it. A modest drift can
+coexist with unchanged answers, and a large drift usually precedes visible
+answer failures on prompts that require precise recall.
+
+Task fidelity is measured on a fixed suite of short-answer items. Each item
+names a prompt, an expected answer, and an identifier. For each profile the
+harness sends the prompt to the engine, extracts a short answer from the
+completion, normalises case and surrounding whitespace and punctuation, and
+compares the result with the expected answer. Exact match is a blunt oracle,
+but it is reproducible by anyone holding the same suite, which matters more
+than sensitivity for a receipt that is meant to be audited. The paired
+difference between the two profiles is reported in percentage points, with a
+bootstrap interval that resamples items rather than tokens. Resampling items
+respects the fact that the unit of analysis is a prompt, not a token. The
+interval is seeded so a second run of the same receipt produces the same
+numbers.
+
+With twenty-four items, a single flipped answer moves the paired delta by
+about four percentage points. That resolution is printed next to the delta so
+no reader mistakes a one-item difference for a trend. A suite with fewer than
+sixteen items cannot separate a moderate loss from noise with this method, and
+the receipt returns an undecided verdict instead of a confident one. Missing
+cells, a mismatch between profile manifests, or an engine build difference also
+force the undecided verdict, because the comparison is no longer paired. The
+verdict is recomputed from the recorded cells during verification, so an
+edited cell or an edited summary is detectable without rerunning the model.
+
+The engine is started once per profile and stopped before the next profile
+begins. Running profiles sequentially keeps timing attributable to one
+configuration at a time, keeps memory use flat, and avoids the contention that
+would make two concurrent numbers incomparable. The receipt records the median
+tokens per second reported by the engine for each profile, along with the
+engine build string, the exact argument vector, the model fingerprint, the
+overrides, and the sampling policy. Median rather than mean throughput is
+reported because a single slow first token or a scheduling hiccup otherwise
+dominates the average. The speed percentage is derived from the two medians and
+carries no statistical claim of its own; it describes the run that was
+recorded, on the machine that recorded it.
+
+A fingerprint identifies a model file without hashing forty gigabytes on every
+run. Each shard contributes its size, the first eight mebibytes, and the last
+eight mebibytes to a digest, and the per-shard digests are combined in order.
+Two different builds almost always differ in the head or the tail, and a changed
+file is detected by a replay. The method is written into the receipt so a
+reader knows what was compared. When a stricter identity is required, the
+fingerprint can be widened to a full-file hash, at the cost of reading every
+byte. The receipt also records the architecture and the active expert counts
+read from the model header, never from a filename or a configuration field,
+because the same architecture name can appear in files with different routing
+widths.
+
+Verification has two modes. Integrity mode reads the receipt's own cells,
+recomputes the correctness of each answer, recomputes the paired statistics and
+the verdict, and re-renders the Markdown card from the JSON document. If the
+recomputation disagrees with the stored summary, or if the rendered card is not
+byte-identical to the file on disk, the receipt has drifted. Replay mode goes
+further and reruns one profile on the current machine, first confirming that
+the model fingerprint and the engine build still match the recorded ones, then
+comparing each regenerated answer with the output hash stored in the cell. A
+match means the artifact still describes the run; a mismatch means something in
+the environment changed, and the receipt should be regenerated rather than
+trusted.
+
+Nothing in this process requires a network connection or a graphics processor.
+The engine is a local process, the suite is a local text file, the divergence
+pass is a local binary invocation, and the receipt is a local pair of files.
+That property is deliberate: a receipt that depends on a hosted service is
+harder to reproduce, and reproduction is the only thing that makes a speed
+claim auditable. The same property means the bundled example can be exercised
+with a stand-in engine on a laptop, which is how the tests run without loading
+weights. The stand-in answers deterministically from the suite, so the tests
+assert the statistics and the verdict rather than the quality of a model.
+
+The card that the command writes is meant to be pasted under the post it
+audits. It opens with the claim, the source, and the suite identity, then shows
+the two profiles side by side with their routing width, median throughput,
+suite score, and divergence. Below that it prints the paired delta, its
+interval, and the per-item resolution, followed by the per-item table so a
+reader can see exactly which prompts changed. The manifests close the card:
+model paths, fingerprints, engine builds, overrides, sampling, and the full
+argument vector for each profile. A reader who distrusts a number can rerun the
+command with the same claim file and compare. The card carries one verdict and
+states the scope of that verdict, including the fact that the bundled suite is
+a template rather than a broad capability benchmark.

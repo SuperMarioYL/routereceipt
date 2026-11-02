@@ -135,6 +135,8 @@ class GGUFMeta:
     expert_used_count: int | None
     expert_count: int | None
     used_count_is_array: bool
+    vocab_size: int | None = None
+    tokenizer_sha256: str | None = None
 
 
 def load_claim(path: str | os.PathLike[str]) -> Claim:
@@ -158,7 +160,12 @@ def load_claim(path: str | os.PathLike[str]) -> Claim:
 
 
 def read_gguf_meta(path: Path, display: str | None = None) -> GGUFMeta:
-    """Read architecture and routing width from a GGUF header."""
+    """Read architecture, routing width and vocabulary identity from a GGUF.
+
+    The vocabulary is read here because llama-perplexity only logs
+    ``inconsistent vocabulary`` and keeps going; RouteReceipt has to compare
+    the pair itself before it trusts a KLD number.
+    """
     label = display or str(path)
     try:
         reader = GGUFReader(path)
@@ -191,12 +198,51 @@ def read_gguf_meta(path: Path, display: str | None = None) -> GGUFMeta:
         and total_field.types[0] != GGUFValueType.ARRAY
     ):
         total = _metadata_int(total_field.contents())
+
+    tokens = _token_list(reader)
+    vocab_size = None
+    vocab_field = reader.get_field(f"{arch}.vocab_size")
+    if (
+        vocab_field is not None
+        and vocab_field.types
+        and vocab_field.types[0] != GGUFValueType.ARRAY
+    ):
+        vocab_size = _metadata_int(vocab_field.contents())
+    if vocab_size is None and tokens is not None:
+        vocab_size = len(tokens)
+
     return GGUFMeta(
         arch=arch,
         expert_used_count=used,
         expert_count=total,
         used_count_is_array=is_array,
+        vocab_size=vocab_size,
+        tokenizer_sha256=_hash_tokens(tokens),
     )
+
+
+def _token_list(reader: GGUFReader) -> list[object] | None:
+    field = reader.get_field("tokenizer.ggml.tokens")
+    if field is None or not field.types or field.types[0] != GGUFValueType.ARRAY:
+        return None
+    try:
+        return list(field.contents())
+    except Exception:  # a lazy or truncated array is simply unavailable
+        return None
+
+
+def _hash_tokens(tokens: list[object] | None) -> str | None:
+    """Hash the token strings, not the file, so two tokenizers compare directly."""
+    if not tokens:
+        return None
+    digest = hashlib.sha256()
+    for token in tokens:
+        if isinstance(token, bytes):
+            digest.update(token)
+        else:
+            digest.update(str(token).encode("utf-8", "surrogatepass"))
+        digest.update(b"\n")
+    return digest.hexdigest()
 
 
 def fingerprint_shards(shards: Sequence[tuple[str, Path]]) -> ModelIdentity:
@@ -272,14 +318,42 @@ def resolve_plan(claim: Claim) -> Plan:
         model_label=skipped_model,
     )
 
-    engine_bin = skipped_spec.engine_bin or full_spec.engine_bin
-    perplexity_bin = skipped_spec.perplexity_bin or full_spec.perplexity_bin
     if full_spec.engine_bin is None:
         raise PlanError("full profile requires engine_bin (llama-server)")
     if full_spec.perplexity_bin is None:
         raise PlanError("full profile requires perplexity_bin (llama-perplexity)")
-    engine_path = _require_executable(engine_bin, "engine binary")
-    perplexity_path = _require_executable(perplexity_bin, "perplexity binary")
+    engine_path = _require_executable(full_spec.engine_bin, "engine binary")
+    perplexity_path = _require_executable(full_spec.perplexity_bin, "perplexity binary")
+
+    # A profile may name its own binaries; when it omits them it inherits the
+    # full profile's. Resolving per profile keeps the manifest that is printed
+    # and the receipt's provenance honest about what actually ran.
+    if skipped_spec.engine_bin is None:
+        skipped_engine_bin = full_spec.engine_bin
+        skipped_engine_path = engine_path
+    else:
+        skipped_engine_bin = skipped_spec.engine_bin
+        skipped_engine_path = _require_executable(skipped_engine_bin, "engine binary")
+    if skipped_spec.perplexity_bin is None:
+        skipped_perplexity_bin = full_spec.perplexity_bin
+        skipped_perplexity_path = perplexity_path
+    else:
+        skipped_perplexity_bin = skipped_spec.perplexity_bin
+        skipped_perplexity_path = _require_executable(
+            skipped_perplexity_bin, "perplexity binary"
+        )
+    engine_build = probe_build(engine_path)
+    perplexity_build = probe_build(perplexity_path)
+    skipped_engine_build = (
+        engine_build
+        if skipped_engine_path == engine_path
+        else probe_build(skipped_engine_path)
+    )
+    skipped_perplexity_build = (
+        perplexity_build
+        if skipped_perplexity_path == perplexity_path
+        else probe_build(skipped_perplexity_path)
+    )
 
     full_manifest = Manifest(
         profile_id=full_spec.id or "full",
@@ -289,13 +363,13 @@ def resolve_plan(claim: Claim) -> Plan:
         expert_used_count=full_meta.expert_used_count,
         expert_count=full_meta.expert_count,
         overrides={},
-        engine_bin=engine_bin,
-        engine_build=probe_build(engine_path),
-        perplexity_bin=perplexity_bin,
-        perplexity_build=probe_build(perplexity_path),
+        engine_bin=full_spec.engine_bin,
+        engine_build=engine_build,
+        perplexity_bin=full_spec.perplexity_bin,
+        perplexity_build=perplexity_build,
         engine_args=list(full_spec.engine_args or []),
         argv=_build_argv(
-            engine_bin=engine_bin,
+            engine_bin=full_spec.engine_bin,
             model=full_model,
             engine_args=list(full_spec.engine_args or []),
             overrides={},
@@ -318,13 +392,13 @@ def resolve_plan(claim: Claim) -> Plan:
         expert_used_count=skipped_meta.expert_used_count,
         expert_count=skipped_meta.expert_count,
         overrides=overrides,
-        engine_bin=engine_bin,
-        engine_build=full_manifest.engine_build,
-        perplexity_bin=perplexity_bin,
-        perplexity_build=full_manifest.perplexity_build,
+        engine_bin=skipped_engine_bin,
+        engine_build=skipped_engine_build,
+        perplexity_bin=skipped_perplexity_bin,
+        perplexity_build=skipped_perplexity_build,
         engine_args=list(skipped_args or []),
         argv=_build_argv(
-            engine_bin=engine_bin,
+            engine_bin=skipped_engine_bin,
             model=skipped_model,
             engine_args=list(skipped_args or []),
             overrides=overrides,
