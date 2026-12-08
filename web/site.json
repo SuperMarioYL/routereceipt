@@ -11,9 +11,9 @@
   "meta": {
     "visual_profile": "neon-particle",
     "demo_source": "docs/demo-results.json",
-    "content_version": "v0.1.0",
-    "source_version": "v0.1.0",
-    "generated_at": "2026-11-03"
+    "content_version": "v0.2.0",
+    "source_version": "v0.2.0",
+    "generated_at": "2026-12-09"
   },
   "hero": {
     "eyebrow": {
@@ -77,8 +77,8 @@
         "zh": "凭证可以被重算"
       },
       "body": {
-        "en": "receipt.md renders only from receipt.json. verify recomputes every cell, the paired statistics, the verdict and the Markdown, then reports INTEGRITY OK or DRIFT. verify --replay first confirms the model fingerprint and engine build, re-runs one profile, and compares output hashes to report MATCH or DRIFT.",
-        "zh": "receipt.md 只从 receipt.json 渲染。verify 重算每个 cell、成对统计、结论和 Markdown，报 INTEGRITY OK 或 DRIFT。verify --replay 先核对模型指纹和 engine build，再重跑一个 profile，比对输出哈希，报 MATCH 或 DRIFT。"
+        "en": "receipt.md renders only from receipt.json. verify recomputes every cell, the paired statistics, the two median tok/s values and their delta, the verdict and the Markdown, then reports INTEGRITY OK or DRIFT. verify --replay first confirms the model fingerprint and engine build, re-runs one profile, and compares output hashes to report MATCH or DRIFT.",
+        "zh": "receipt.md 只从 receipt.json 渲染。verify 重算每个 cell、成对统计、两个中位 tok/s 及其差值、结论和 Markdown，报 INTEGRITY OK 或 DRIFT。verify --replay 先核对模型指纹和 engine build，再重跑一个 profile，比对输出哈希，报 MATCH 或 DRIFT。"
       },
       "chips": ["INTEGRITY OK | DRIFT", "--replay", "receipts/<claim-id>/"]
     }
@@ -142,8 +142,8 @@
           "zh": "verify：重算"
         },
         "body": {
-          "en": "verify recomputes every cell, the paired statistics, the verdict and the Markdown from receipt.json. Agreement prints INTEGRITY OK; any disagreement is DRIFT and exits 1.",
-          "zh": "verify 从 receipt.json 重算每个 cell、成对统计、结论和 Markdown。一致时打印 INTEGRITY OK，任何不一致都是 DRIFT 并退出 1。"
+          "en": "verify recomputes every cell, the paired statistics, the two median tok/s values and their delta, the verdict and the Markdown from receipt.json. Agreement prints INTEGRITY OK; any disagreement is DRIFT and exits 1.",
+          "zh": "verify 从 receipt.json 重算每个 cell、成对统计、两个中位 tok/s 及其差值、结论和 Markdown。一致时打印 INTEGRITY OK，任何不一致都是 DRIFT 并退出 1。"
         },
         "image": "/assets/demo-3-light.svg",
         "imageDark": "/assets/demo-3-dark.svg",
@@ -213,8 +213,8 @@
       "zh": "KLD 需要 llama-perplexity，以及一段至少 512 token 的文本用于 -c 256。两个 GGUF 词表不一致时，KLD 记为不可用，而不是报一个数。"
     },
     {
-      "en": "v0.1 supports llama.cpp only, exactly two declared profiles, exact-match grading and no claim scraping. No vLLM, SGLang, MLX or TensorRT-LLM adapter; no sweep for the best expert count and no pruning.",
-      "zh": "v0.1 只支持 llama.cpp，只接受两个声明好的 profile，采用精确匹配评分，不抓取 claim。没有 vLLM、SGLang、MLX、TensorRT-LLM 适配器，不扫描最佳专家数，也不做剪枝。"
+      "en": "RouteReceipt supports llama.cpp only, exactly two declared profiles, exact-match grading and no claim scraping. No vLLM, SGLang, MLX or TensorRT-LLM adapter; no sweep for the best expert count and no pruning.",
+      "zh": "RouteReceipt 只支持 llama.cpp，只接受两个声明好的 profile，采用精确匹配评分，不抓取 claim。没有 vLLM、SGLang、MLX、TensorRT-LLM 适配器，不扫描最佳专家数，也不做剪枝。"
     },
     {
       "en": "No LLM judge, fuzzy grading, benchmark download or multiple-comparison correction. No quant ranking, GPU profiling, VRAM tuning or throughput advice.",
