@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/SuperMarioYL/routereceipt/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SuperMarioYL/routereceipt/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-6C4DF6">
+  <img alt="version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-6C4DF6">
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22B8CF">
   <img alt="engine: llama.cpp" src="https://img.shields.io/badge/engine-llama.cpp-F2A33A">
@@ -245,7 +245,9 @@ A REAP-pruned GGUF replaces `skipped.overrides` with `skipped.model` (add `shard
 
 ## <img src="https://api.iconify.design/tabler/map.svg?color=%235b3fe0&amp;height=22" width="22" height="22" alt=""> Roadmap
 
-**v0.1.0 — this release.** Claim validation and both manifest kinds; paired audit with exact-match grading, bootstrap CI and two-pass KLD; integrity and replay verification; bilingual docs and the demo cast.
+**v0.2.0 — this release.** `verify` recomputes the speed block from the recorded cells, so an edited median tok/s reports `DRIFT`; an engine that dies before serving and a claim that is not valid UTF-8 are one-line errors at exit 2 instead of tracebacks; and the Markdown cell escape handles its own backslash.
+
+**v0.1.0.** Claim validation and both manifest kinds; paired audit with exact-match grading, bootstrap CI and two-pass KLD; integrity and replay verification; bilingual docs and the demo cast.
 
 **Next.** Publish reference receipts for a few real checkpoints (Flash Next Q4_K_M, DeepSeek-V4.1-Flash, one REAP-pruned GGUF) so readers can inspect measured cards, and document the `routereceipt/v1` schema as a standalone format. If receipts get reused, the natural follow-ups are suite bundles and a replay step in CI.
 

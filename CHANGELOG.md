@@ -4,6 +4,25 @@ All notable changes to RouteReceipt are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-09
+
+The receipt's headline numbers are now recomputed by `verify`, and the two ways a
+bad input could crash the CLI are ordinary errors instead.
+
+### Fixed
+
+- `verify` recomputes `speed.tps_full`, `speed.tps_skipped` and
+  `speed.delta_pct` from the recorded cells instead of only type-checking them,
+  so a receipt whose median tok/s was edited reports `DRIFT`. `audit` and
+  `verify` now build that block from one shared function.
+- An engine that dies before serving is reported as a one-line `error:` and
+  exit 2 by `audit` and `verify --replay`, not as an internal traceback with
+  exit 1.
+- The Markdown cell escape escapes its own backslash, so a prompt or answer
+  containing `\|` no longer splits the per-item table into an extra column.
+- A claim file that is not valid UTF-8 is reported as a malformed claim and
+  exits 2, matching `load_suite`'s existing handling.
+
 ## [0.1.0] - 2026-11-03
 
 First release. RouteReceipt audits one published local-MoE speed claim by
@@ -43,4 +62,5 @@ receipt you can paste under the claim.
   SHA-256 checksums to the GitHub release, and can publish to PyPI when the
   repository enables it.
 
+[0.2.0]: https://github.com/SuperMarioYL/routereceipt/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SuperMarioYL/routereceipt/releases/tag/v0.1.0

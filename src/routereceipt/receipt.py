@@ -136,6 +136,31 @@ def fidelity_block(
     }
 
 
+def median_tps(cells: list[dict[str, Any]]) -> float:
+    """Median tok/s over one profile's cells; the caller passes at least one."""
+    values = sorted(float(cell["tps"]) for cell in cells)
+    middle = len(values) // 2
+    if len(values) % 2:
+        return values[middle]
+    return (values[middle - 1] + values[middle]) / 2.0
+
+
+def speed_block(
+    full_cells: list[dict[str, Any]], skipped_cells: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """The speed block, derived only from the two profiles' recorded cells."""
+    tps_full = median_tps(full_cells)
+    tps_skipped = median_tps(skipped_cells)
+    delta = (
+        round((tps_skipped - tps_full) / tps_full * 100.0, 2) if tps_full else None
+    )
+    return {
+        "tps_full": round(tps_full, 2),
+        "tps_skipped": round(tps_skipped, 2),
+        "delta_pct": delta,
+    }
+
+
 def manifests_comparable(manifests: dict[str, dict[str, Any]]) -> bool:
     """Two profiles are comparable only when they differ in routing alone.
 
@@ -478,10 +503,12 @@ def _cell_delta(full: dict[str, Any] | None, skipped: dict[str, Any] | None) -> 
 
 def _esc(value: Any, limit: int) -> str:
     text = " ".join(str(value).split())
-    text = text.replace("|", "\\|")
-    if len(text) <= limit:
-        return text
-    return text[: max(0, limit - 3)] + "..."
+    if len(text) > limit:
+        text = text[: max(0, limit - 3)] + "..."
+    # Escaping happens after truncation so a cut never leaves half an escape
+    # sequence. The cell escape is a backslash, so a backslash already in the
+    # text has to be escaped before the pipe it might precede.
+    return text.replace("\\", "\\\\").replace("|", "\\|")
 
 
 # ---------------------------------------------------------------------------
@@ -651,6 +678,23 @@ def verify_integrity(
         value = speed.get(key)
         if not isinstance(value, (int, float)) or value < 0:
             problems.append(f"speed.{key} is not a non-negative number")
+    full_cells = [cell for key, cell in grouped.items() if key[0] == full_id]
+    skipped_cells = [cell for key, cell in grouped.items() if key[0] == skipped_id]
+    if (
+        full_cells
+        and skipped_cells
+        and all(
+            isinstance(cell.get("tps"), (int, float))
+            for cell in full_cells + skipped_cells
+        )
+    ):
+        recomputed_speed = speed_block(full_cells, skipped_cells)
+        for key in ("tps_full", "tps_skipped", "delta_pct"):
+            if speed.get(key) != recomputed_speed[key]:
+                problems.append(
+                    f"speed.{key} is {speed.get(key)!r}, "
+                    f"recomputed {recomputed_speed[key]!r}"
+                )
 
     if markdown_path is not None and Path(markdown_path).is_file():
         rendered = render_markdown(document)

@@ -28,9 +28,10 @@ import re
 import shlex
 import struct
 import subprocess
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import httpx
 
@@ -41,7 +42,7 @@ from .claim import (
     read_gguf_meta,
     resolve_plan,
 )
-from .engine import LlamaServer, flag_value, free_port, probe_build
+from .engine import EngineLaunchError, LlamaServer, flag_value, free_port, probe_build
 from .receipt import (
     DEFAULT_RESAMPLES,
     DEFAULT_SEED,
@@ -51,7 +52,9 @@ from .receipt import (
     extract_answer,
     fidelity_block,
     manifests_comparable,
+    median_tps,
     render_markdown,
+    speed_block,
 )
 
 KLD_N_CTX = 256
@@ -190,6 +193,16 @@ def tokenizer_mismatch(full: GGUFMeta, skipped: GGUFMeta) -> str | None:
 # ---------------------------------------------------------------------------
 
 
+@contextmanager
+def _engine_session(argv: list[str], profile_id: str) -> Iterator[None]:
+    """Hold one llama-server session; a launch failure is the audit's error type."""
+    try:
+        with LlamaServer(argv):
+            yield
+    except EngineLaunchError as exc:
+        raise AuditError(f"{profile_id}: {exc}") from exc
+
+
 def run_profile(
     manifest: dict[str, Any],
     items: list[SuiteItem],
@@ -215,7 +228,7 @@ def run_profile(
         "stream": False,
     }
     cells: list[dict[str, Any]] = []
-    with LlamaServer(argv):
+    with _engine_session(argv, profile_id):
         for item in items:
             request = dict(payload, prompt=item.prompt)
             try:
@@ -523,9 +536,6 @@ def audit_claim(
     verdict, reasons = decide_verdict(
         fidelity, items=len(items), comparable=comparable
     )
-    speed_delta = (
-        round((tps_skipped - tps_full) / tps_full * 100.0, 2) if tps_full else None
-    )
 
     document: dict[str, Any] = {
         "schema": SCHEMA,
@@ -548,11 +558,7 @@ def audit_claim(
         "fidelity": fidelity,
         "kld": kld_result.block,
         "kld_reason": kld_result.reason,
-        "speed": {
-            "tps_full": round(tps_full, 2),
-            "tps_skipped": round(tps_skipped, 2),
-            "delta_pct": speed_delta,
-        },
+        "speed": speed_block(full_cells, skipped_cells),
         "verdict": verdict,
         "reasons": reasons,
     }
@@ -596,11 +602,7 @@ def write_receipt_files(
 def _median_tps(cells: list[dict[str, Any]]) -> float:
     if not cells:
         raise AuditError("no cells recorded")
-    values = sorted(float(cell["tps"]) for cell in cells)
-    middle = len(values) // 2
-    if len(values) % 2:
-        return values[middle]
-    return (values[middle - 1] + values[middle]) / 2.0
+    return median_tps(cells)
 
 
 # ---------------------------------------------------------------------------

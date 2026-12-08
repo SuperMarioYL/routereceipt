@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/SuperMarioYL/routereceipt/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SuperMarioYL/routereceipt/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="版本 0.1.0" src="https://img.shields.io/badge/version-0.1.0-6C4DF6">
+  <img alt="版本 0.2.0" src="https://img.shields.io/badge/version-0.2.0-6C4DF6">
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
   <img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-22B8CF">
   <img alt="引擎：llama.cpp" src="https://img.shields.io/badge/engine-llama.cpp-F2A33A">
@@ -245,7 +245,9 @@ skipped:
 
 ## <img src="https://api.iconify.design/tabler/map.svg?color=%235b3fe0&amp;height=22" width="22" height="22" alt=""> 路线图
 
-**v0.1.0——本次发布。** 说法校验与两种 manifest；带精确匹配、bootstrap 区间和两遍 KLD 的配对审计；完整性与 replay 校验；双语文档和演示 cast。
+**v0.2.0——本次发布。** `verify` 会从已记录的 cell 重算 speed 区块，改过的中位 tok/s 会报 `DRIFT`；引擎在开始服务前退出、以及 claim 文件不是合法 UTF-8，都改为一行错误加退出码 2，不再抛栈；Markdown 单元格转义也会处理自身的反斜杠。
+
+**v0.1.0。** 说法校验与两种 manifest；带精确匹配、bootstrap 区间和两遍 KLD 的配对审计；完整性与 replay 校验；双语文档和演示 cast。
 
 **接下来。** 为几个真实检查点（Flash Next Q4_K_M、DeepSeek-V4.1-Flash、一个 REAP 剪枝 GGUF）发布参考回执，让读者能查看实测卡片；把 `routereceipt/v1` schema 整理成独立格式文档。如果回执真的被复用，自然的后续是套题包和 CI 里的 replay 步骤。
 

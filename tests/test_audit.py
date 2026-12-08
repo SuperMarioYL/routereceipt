@@ -216,6 +216,15 @@ class TestClaimSchema:
 
         assert "cannot read claim" in str(info.value)
 
+    def test_rejects_a_claim_that_is_not_utf8(self, tmp_path: Path) -> None:
+        path = tmp_path / "claim.yaml"
+        path.write_bytes(b"id: probe\nsource_url: https://example.com/\xff\n")
+
+        with pytest.raises(ClaimError) as info:
+            load_claim(path)
+
+        assert "not UTF-8" in str(info.value)
+
 
 class TestGGUFMetadata:
     def test_reads_architecture_from_the_header(self, tmp_path: Path) -> None:
@@ -712,6 +721,17 @@ class TestPlanCommand:
         assert code == 2
         assert "invalid YAML" in output
 
+    def test_non_utf8_claim_exits_2(self, tmp_path: Path) -> None:
+        path = tmp_path / "claim.yaml"
+        path.write_bytes(b"id: probe\nsource_url: https://example.com/\xff\n")
+
+        code, output = invoke("plan", "--claim", str(path))
+
+        assert code == 2
+        assert "not UTF-8" in output
+        assert "error:" in output
+        assert "Traceback" not in output
+
 
 class TestPlanDocument:
     def test_document_is_json_ready(self, tmp_path: Path) -> None:
@@ -846,6 +866,38 @@ class TestAnswerGrading:
         assert answers_match("Answer: Au", "AU")
         assert not answers_match("cactus", "cacti")
         assert not answers_match("The capital is Paris", "paris")
+
+
+class TestMarkdownRendering:
+    @staticmethod
+    def _cells(line: str) -> int:
+        """Count markdown cell separators, ignoring backslash-escaped pipes."""
+        separators = 0
+        escaped = False
+        for character in line:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == "|":
+                separators += 1
+        return separators
+
+    def test_a_backslash_before_a_pipe_keeps_the_table_columns(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="held")
+        assert code == 0
+        document = load_document(directory / "receipt.json")
+        document["suite"]["items"][0]["prompt"] = (
+            "Name the delimiter \\| used in tables."
+        )
+
+        rendered = render_markdown(document)
+
+        header = next(line for line in rendered.splitlines() if line.startswith("| item |"))
+        row = next(line for line in rendered.splitlines() if line.startswith("| m01 |"))
+        assert self._cells(row) == self._cells(header)
 
 
 class TestPairedStatistics:
@@ -1194,6 +1246,21 @@ class TestAuditCommand:
         assert code == 2
         assert "missing suite" in output
 
+    def test_engine_launch_failure_exits_2_without_traceback(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        claim_path, suite = audit_claim_file(tmp_path)
+        fake_env(monkeypatch, suite, "held")
+        monkeypatch.setenv("ROUTERECEIPT_FAKE_EXIT", "3")
+
+        code, output = invoke(
+            "audit", "--claim", str(claim_path), "--out", str(tmp_path / "out")
+        )
+
+        assert code == 2
+        assert "fixture forced exit 3" in output
+        assert "Traceback" not in output
+
 
 # ---------------------------------------------------------------------------
 # m3: integrity, replay and byte-stable re-rendering
@@ -1309,6 +1376,34 @@ class TestVerify:
         assert code == 1
         assert "REPLAY DRIFT" in output
         assert "model fingerprint changed for full" in output
+
+    def test_fabricated_speed_block_is_drift(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="lost")
+        assert code == 0
+        document = load_document(directory / "receipt.json")
+        document["speed"]["tps_full"] = 99.9
+
+        problems = verify_integrity(document)
+
+        assert any("speed.tps_full" in problem for problem in problems)
+        assert any("recomputed 23.8" in problem for problem in problems)
+
+    def test_replay_engine_failure_exits_2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code, _, directory = run_audit(tmp_path, monkeypatch, mode="held")
+        assert code == 0
+        monkeypatch.setenv("ROUTERECEIPT_FAKE_EXIT", "3")
+
+        code, output = invoke(
+            "verify", str(directory / "receipt.json"), "--replay"
+        )
+
+        assert code == 2
+        assert "fixture forced exit 3" in output
+        assert "Traceback" not in output
 
 
 class TestPerProfileBinaries:

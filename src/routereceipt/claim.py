@@ -145,6 +145,8 @@ def load_claim(path: str | os.PathLike[str]) -> Claim:
         raw = yaml.safe_load(claim_path.read_text(encoding="utf-8"))
     except OSError as exc:
         raise ClaimError(f"cannot read claim {claim_path}: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise ClaimError(f"claim {claim_path} is not UTF-8: {exc}") from exc
     except yaml.YAMLError as exc:
         raise ClaimError(f"invalid YAML in {claim_path}: {exc}") from exc
     if not isinstance(raw, dict):
